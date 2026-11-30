@@ -738,8 +738,22 @@ describe("Klicktest-Rückmeldung: Getriebe-Zeile und Positionsdarstellung", () =
   it("buildConfirmation zeigt den gefalteten Positionsnamen (kein voller Excel-Rohname)", () => {
     const ctx = m2Ctx({ items: [{ ...stufe1, variant_group: "leistung" }] });
     const result = buildConfirmation(ctx);
-    expect(result.text).toContain("Motor: Stufe 1 (620 PS / 740 Nm, M6 & A8-Getriebe)");
+    // Seit 30.11.2026 nach Bereich gruppiert: «Motor», darunter die Position.
+    expect(result.text).toContain("Motor\n  • Stufe 1 (620 PS / 740 Nm, M6 & A8-Getriebe)");
     expect(result.text).not.toContain("(Basis 480 PS)");
+  });
+
+  it("buildConfirmation listet mehrere Positionen eines Bereichs einzeln unter einer Bereichszeile", () => {
+    const ctx = m2Ctx({
+      items: [
+        { ...stufe1, variant_group: "leistung" },
+        { ...stufe1, name: "Sportluftfilter", description: null, variant_group: null, ps_to: null, nm_to: null },
+      ],
+    });
+    const result = buildConfirmation(ctx);
+    expect(result.text).toMatch(/Motor\n  • Stufe 1 .+\n  • Sportluftfilter/);
+    expect(result.text).not.toContain("Motor: ");
+    expect(result.html).toMatch(/<p[^>]*font-weight:bold[^>]*>Motor<\/p><ul[^>]*><li[^>]*>Stufe 1.*<\/li><li[^>]*>Sportluftfilter/);
   });
 
   // Kundenwunsch (CLAUDE.md Abschnitt "AUFGABE"): die Vorher/Nachher-Zeile
@@ -828,9 +842,9 @@ describe("beforeAfterTable in den Kundenmails", () => {
   });
 
   // Mit gewählter Leistungsstufe UND bekannter Serienleistung: grosse
-  // Zahlen (28px) und grüner Plus-Badge in der HTML-Fassung, wie
-  // components/ui/PowerValue.tsx im Flow.
-  it("confirmation zeigt bei gewählter Stufe grosse Zahlen und einen grünen Plus-Badge", () => {
+  // Zahlen (28px) und der grüne Plus-Badge in der HTML-Fassung. Sonst seit
+  // 30.11.2026 schwarz auf weiss (Wunsch dÄHLer, Mailverlauf in Outlook).
+  it("confirmation zeigt bei gewählter Stufe grosse Zahlen und den grünen Plus-Badge, sonst keine Farben", () => {
     const ctxWithSeries = makeContext({ locale: "de", items: itemsWithPrices, withModel: true });
     const result = buildConfirmation({
       ...ctxWithSeries,
@@ -838,7 +852,12 @@ describe("beforeAfterTable in den Kundenmails", () => {
       items: [{ ...itemsWithPrices[0], variant_group: "leistung", ps_to: 620, nm_to: 740 }, itemsWithPrices[1]],
     });
     expect(result.html).toContain("font-size:28px");
+    expect(result.html).toContain("+140 PS");
     expect(result.html).toContain("background:#e7f8ef"); // Plus-Badge-Hintergrund (grün)
+    expect(result.html).not.toContain("#e21014");
+    expect(result.html).not.toContain("#f7f7f7");
+    expect(result.html).not.toContain("&middot; Belp");
+    expect(result.text).not.toMatch(/^--$/m);
     expect(result.text).toMatch(/\(\+\d+ PS/);
   });
 

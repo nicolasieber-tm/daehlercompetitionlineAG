@@ -1,8 +1,9 @@
 // Layout und Bausteine für HTML-Mails im dÄHLer-Brand-Look: dunkler Kopf
 // mit dem originalen dÄHLer-Schriftzug als Bild (Wunsch dÄHLer 26.11.2026,
 // public/img/daehler-logo-quality.png, Alt-Text "dÄHLer" für Clients mit
-// Bilder-Blocker), Rot #E21014 als Akzent,
-// heller Inhalt für Lesbarkeit in allen Clients. Tabellen-Layout, Inline-CSS,
+// Bilder-Blocker). Der Inhalt darunter ist schlicht schwarz auf weiss, ohne
+// Farbakzente (ausser dem grünen PS-Zuwachs), graue Rahmen und Fusszeile (Wunsch dÄHLer 30.11.2026: antwortet
+// er aus Outlook, läuft der Verlauf wie normaler Mailverkehr weiter). Tabellen-Layout, Inline-CSS,
 // max. 600px, mobil lesbar. Siehe CLAUDE.md (Brand: Rot #E21014, Dunkelgrau
 // #181D1E, Weiss) und docs/architektur.md, Abschnitt "Mail".
 //
@@ -20,11 +21,12 @@ import type { MailInquiryItem } from "./types";
 
 const BRAND_RED = "#e21014";
 const BRAND_DARK = "#181d1e";
-const TEXT = "#1c2122";
-const MUTED = "#626b6d";
-const DIM = "#8a9092";
+const TEXT = "#000000";
 const BORDER = "#e6e6e6";
-const PANEL = "#f7f7f7";
+const WHITE = "#ffffff";
+// Einzige Farbe im Inhalt: der grüne PS-Zuwachs (Wunsch dÄHLer 30.11.2026).
+const OK_GREEN_TEXT = "#1f7a4d";
+const OK_GREEN_BG = "#e7f8ef";
 const FONT = "Arial, Helvetica, sans-serif";
 const MONO = "'Courier New', Courier, monospace";
 // Wie das Display-Font (Barlow Condensed) im Flow (docs/architektur.md,
@@ -33,8 +35,6 @@ const MONO = "'Courier New', Courier, monospace";
 // Stelle für Clients, die die Schrift lokal kennen oder <style>@font-face
 // unterstützen - alle anderen fallen unverändert auf FONT zurück.
 const DISPLAY_FONT = "'Barlow Condensed', Arial, Helvetica, sans-serif";
-const OK_GREEN_TEXT = "#1f7a4d";
-const OK_GREEN_BG = "#e7f8ef";
 
 export interface MailBlock {
   html: string;
@@ -268,7 +268,7 @@ export function definitionList(rows: DefinitionRow[]): MailBlock {
     visible
       .map(
         (r) =>
-          `<tr><td style="padding:3px 12px 3px 0;color:${MUTED};white-space:nowrap;vertical-align:top;font-weight:bold;">${escapeHtml(r.label)}</td><td style="padding:3px 0;color:${TEXT};vertical-align:top;">${nl2br(r.value)}</td></tr>`,
+          `<tr><td style="padding:3px 12px 3px 0;color:${TEXT};white-space:nowrap;vertical-align:top;font-weight:bold;">${escapeHtml(r.label)}</td><td style="padding:3px 0;color:${TEXT};vertical-align:top;">${nl2br(r.value)}</td></tr>`,
       )
       .join("") +
     `</table>`;
@@ -290,7 +290,7 @@ export function stepsList(rows: DefinitionRow[]): MailBlock {
       .map(
         (r) =>
           `<tr><td style="padding:0 0 10px;vertical-align:top;">` +
-          `<div style="font-family:${DISPLAY_FONT};font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:bold;color:${BRAND_RED};margin:0 0 2px;">${escapeHtml(r.label)}</div>` +
+          `<div style="font-family:${DISPLAY_FONT};font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:bold;color:${TEXT};margin:0 0 2px;">${escapeHtml(r.label)}</div>` +
           `<div style="color:${TEXT};line-height:1.5;">${nl2br(r.value)}</div>` +
           `</td></tr>`,
       )
@@ -311,12 +311,13 @@ export function stepsList(rows: DefinitionRow[]): MailBlock {
  * Zeilen, in der Text-Fassung eingerückt -, statt (wie itemLineText() für
  * den Antwortentwurf) zu einer Komma-Zeile zusammengefasst zu werden.
  */
-export function itemList(items: MailInquiryItem[], locale: Locale): MailBlock {
+export function itemList(items: MailInquiryItem[], locale: Locale, opts?: { grouped?: boolean }): MailBlock {
   const dict = getDictionary(locale);
   if (items.length === 0) {
     return paragraph(dict.draft.itemsFallback);
   }
   const rows = items.map((item) => itemLineParts(item, locale));
+  if (opts?.grouped) return groupedItemList(rows);
   const html =
     `<ul style="margin:0 0 16px;padding:0;list-style:none;">` +
     rows
@@ -349,13 +350,47 @@ export function itemList(items: MailInquiryItem[], locale: Locale): MailBlock {
 }
 
 /**
+ * Positionen nach Bereich gruppiert (Bestätigungsmail, Rückmeldung dÄHLer
+ * 30.11.2026: «Motor: Stufe 1» und «Motor: Sportluftfilter» untereinander
+ * waren schlecht als einzelne Positionen erkennbar). Bereich als fette
+ * Zeile, darunter je Position ein Aufzählungspunkt. Reihenfolge der
+ * Bereiche wie die der Positionen.
+ */
+function groupedItemList(rows: ItemLineParts[]): MailBlock {
+  const groups = new Map<string, ItemLineParts[]>();
+  for (const r of rows) groups.set(r.category, [...(groups.get(r.category) ?? []), r]);
+  const itemHtml = (r: ItemLineParts) => {
+    const head = `${escapeHtml(r.name)}${escapeHtml(r.price)}`;
+    if (r.descriptionLines.length === 0) return head;
+    if (r.descriptionLines.length === 1) return `${escapeHtml(r.name)} (${escapeHtml(r.descriptionLines[0])})${escapeHtml(r.price)}`;
+    return `${head}<br>${r.descriptionLines.map((line) => escapeHtml(line)).join("<br>")}`;
+  };
+  const itemText = (r: ItemLineParts) => {
+    if (r.descriptionLines.length === 0) return `  • ${r.name}${r.price}`;
+    if (r.descriptionLines.length === 1) return `  • ${r.name} (${r.descriptionLines[0]})${r.price}`;
+    return `  • ${r.name}${r.price}\n${r.descriptionLines.map((line) => `      ${line}`).join("\n")}`;
+  };
+  const html = [...groups]
+    .map(
+      ([category, list]) =>
+        `<p style="margin:0 0 4px;font-weight:bold;color:${TEXT};">${escapeHtml(category)}</p>` +
+        `<ul style="margin:0 0 14px;padding:0 0 0 20px;color:${TEXT};">` +
+        list.map((r) => `<li style="margin:0 0 4px;">${itemHtml(r)}</li>`).join("") +
+        `</ul>`,
+    )
+    .join("");
+  const text = [...groups].map(([category, list]) => `${category}\n${list.map(itemText).join("\n")}`).join("\n\n");
+  return { html: `<div style="margin:0 0 16px;">${html}</div>`, text };
+}
+
+/**
  * Kleine Zwischenüberschrift vor einem Block, z.B. "Vorher / Nachher"
  * (mail.shared.beforeAfterTitle) vor beforeAfterTable() unten.
  */
 export function sectionHeading(text: string): MailBlock {
   if (!text) return { html: "", text: "" };
   return {
-    html: `<div style="margin:0 0 8px;font-family:${FONT};font-size:13px;font-weight:bold;color:${BRAND_DARK};">${escapeHtml(
+    html: `<div style="margin:0 0 8px;font-family:${FONT};font-size:13px;font-weight:bold;color:${TEXT};">${escapeHtml(
       text,
     )}</div>`,
     text: `${text}:`,
@@ -389,14 +424,14 @@ function rowCellsHtml(row: BeforeAfterRow): { beforeHtml: string; afterHtml: str
   }
   const plus = formatPowerPlusText(row.power);
   const extrasHtml = row.extras
-    ? `<br><span style="font-family:${FONT};font-size:12px;font-weight:normal;color:${MUTED};">${escapeHtml(
+    ? `<br><span style="font-family:${FONT};font-size:12px;font-weight:normal;color:${TEXT};">${escapeHtml(
         row.extras,
       )}</span>`
     : "";
   return {
-    beforeHtml: powerCellHtml(row.power.beforePs, null, DIM, DIM),
+    beforeHtml: powerCellHtml(row.power.beforePs, null, TEXT, TEXT),
     afterHtml:
-      powerCellHtml(row.power.afterPs, row.power.afterNm, TEXT, MUTED) +
+      powerCellHtml(row.power.afterPs, row.power.afterNm, TEXT, TEXT) +
       ` <span style="display:inline-block;padding:2px 7px;border-radius:3px;background:${OK_GREEN_BG};color:${OK_GREEN_TEXT};font-family:${MONO};font-size:12px;font-weight:bold;">${escapeHtml(
         plus,
       )}</span>` +
@@ -462,7 +497,7 @@ export function beforeAfterTable(rows: BeforeAfterRow[], locale: Locale): MailBl
   const ba = dict.steps.done.beforeAfter;
 
   // Je Kategorie ein Block, untereinander (Wunsch des Kunden): Kategorie-
-  // Label, darunter "Vorher" mit Wert, darunter "Nachher · by dÄHLer" (rot)
+  // Label, darunter "Vorher" mit Wert, darunter "Nachher · by dÄHLer"
   // mit dem Wert fett bzw. bei der Leistung mit grossen Zahlen und Plus.
   const subLabel = (text: string, color: string) =>
     `<div style="font-family:${FONT};font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:bold;color:${color};margin:6px 0 2px;">${escapeHtml(
@@ -475,10 +510,10 @@ export function beforeAfterTable(rows: BeforeAfterRow[], locale: Locale): MailBl
         row.label,
       )}</div>`;
       const beforeBlock =
-        subLabel(ba.before, MUTED) +
-        `<div style="font-family:${FONT};font-size:14px;line-height:1.5;color:${DIM};">${beforeHtml}</div>`;
+        subLabel(ba.before, TEXT) +
+        `<div style="font-family:${FONT};font-size:14px;line-height:1.5;color:${TEXT};">${beforeHtml}</div>`;
       const afterBlock =
-        subLabel(ba.after, BRAND_RED) +
+        subLabel(ba.after, TEXT) +
         `<div style="font-family:${FONT};font-size:14px;line-height:1.5;color:${TEXT};font-weight:bold;">${afterHtml}</div>`;
       return (
         `<tr><td colspan="2" style="padding:10px 8px 12px;text-align:left;vertical-align:top;border-top:1px solid ${BORDER};word-wrap:break-word;overflow-wrap:break-word;">` +
@@ -520,7 +555,7 @@ export function beforeAfterTable(rows: BeforeAfterRow[], locale: Locale): MailBl
 export function monoBlock(text: string): MailBlock {
   if (!text) return { html: "", text: "" };
   return {
-    html: `<pre style="margin:0 0 16px;padding:12px 14px;background:${PANEL};border:1px solid ${BORDER};font-family:${MONO};font-size:12px;line-height:1.5;color:${TEXT};white-space:pre-wrap;overflow-x:auto;">${escapeHtml(
+    html: `<pre style="margin:0 0 16px;padding:12px 14px;background:${WHITE};border:1px solid ${BORDER};font-family:${MONO};font-size:12px;line-height:1.5;color:${TEXT};white-space:pre-wrap;overflow-x:auto;">${escapeHtml(
       text,
     )}</pre>`,
     text,
@@ -556,7 +591,7 @@ export function estimateBox(params: {
       ? chfPrice(params.estimatedTotal, params.locale, params.estimatedFrom === true)
       : pkg.onRequest;
   const html =
-    `<p style="margin:0 0 16px;">${escapeHtml(label)}: <b style="color:${BRAND_DARK};">${escapeHtml(value)}</b></p>`;
+    `<p style="margin:0 0 16px;">${escapeHtml(label)}: <b style="color:${TEXT};">${escapeHtml(value)}</b></p>`;
   const text = `${label}: ${value}`;
   if (!params.packageText) return { html, text };
   const note = paragraph(params.packageText);
@@ -577,7 +612,7 @@ export function checklist(items: string[]): MailBlock {
 /** Blockzitat, z.B. Kundennachricht oder Antwortentwurf-Vorschau in der internen Mail. */
 export function quote(text: string): MailBlock {
   if (!text) return { html: "", text: "" };
-  const html = `<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid ${BORDER};background:${PANEL};color:${TEXT};">${nl2br(
+  const html = `<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid ${BORDER};background:${WHITE};color:${TEXT};">${nl2br(
     text,
   )}</blockquote>`;
   const quoted = text
@@ -601,15 +636,6 @@ export function buttonLink(label: string, url: string): MailBlock {
   return { html, text };
 }
 
-/** Kleingedrucktes am Ende einer Mail (z.B. Unverbindlichkeitshinweis). */
-export function fineprint(text: string): MailBlock {
-  if (!text) return { html: "", text: "" };
-  return {
-    html: `<p style="margin:20px 0 0;font-size:12px;color:${DIM};">${nl2br(text)}</p>`,
-    text,
-  };
-}
-
 // --- Layout --------------------------------------------------------------
 
 function logoUrl(): string {
@@ -619,15 +645,15 @@ function logoUrl(): string {
 
 function layoutHtml(params: { title?: string; bodyHtml: string }): string {
   const heading = params.title
-    ? `<h1 style="margin:0 0 18px;font-family:${FONT};font-size:19px;line-height:1.3;color:${BRAND_DARK};">${escapeHtml(
+    ? `<h1 style="margin:0 0 18px;font-family:${FONT};font-size:19px;line-height:1.3;color:${TEXT};">${escapeHtml(
         params.title,
       )}</h1>`
     : "";
   return (
-    `<div style="background:${PANEL};padding:24px 0;">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL};">` +
+    `<div style="background:${WHITE};padding:24px 0;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WHITE};">` +
     `<tr><td align="center" style="padding:0 16px;">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${WHITE};">` +
     `<tr><td style="background:${BRAND_DARK};padding:26px 28px;">` +
     // 442 x 108 px, auf halbe Breite für Retina-Schärfe.
     `<img src="${escapeHtml(logoUrl())}" width="221" height="54" alt="dÄHLer" style="display:block;border:0;outline:none;width:221px;height:auto;max-width:100%;font-family:${FONT};font-size:22px;font-weight:bold;color:#ffffff;">` +
@@ -636,9 +662,6 @@ function layoutHtml(params: { title?: string; bodyHtml: string }): string {
     heading +
     params.bodyHtml +
     `</td></tr>` +
-    `<tr><td style="padding:18px 28px;border-top:1px solid ${BORDER};font-family:${FONT};font-size:12px;color:${DIM};">` +
-    `dÄHLer Competition Line AG &middot; Belp` +
-    `</td></tr>` +
     `</table></td></tr></table></div>`
   );
 }
@@ -646,7 +669,7 @@ function layoutHtml(params: { title?: string; bodyHtml: string }): string {
 function layoutText(params: { title?: string; bodyText: string }): string {
   const lines = ["dÄHLer Competition Line AG", ""];
   if (params.title) lines.push(params.title, "");
-  lines.push(params.bodyText, "", "--", "dÄHLer Competition Line AG · Belp");
+  lines.push(params.bodyText);
   return lines.join("\n");
 }
 
