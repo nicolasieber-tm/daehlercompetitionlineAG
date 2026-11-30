@@ -5,12 +5,13 @@
 // Mailverlauf nicht mehr): der Entwurf ist bereits vollständig (Anrede,
 // Positionen, Preis, Termin, Signatur).
 import type { MailInquiryContext } from "../types";
-import { paragraphs, renderMail } from "../render";
+import { draftBlocks, renderMail } from "../render";
 
 export function buildReply(ctx: MailInquiryContext): { subject: string; html: string; text: string } {
   const subject = ctx.draft.subject;
 
-  const blocks = paragraphs(ctx.draft.body);
+  // Aufzählungen mit hängendem Einzug, Preise rechtsbündig (draftBlocks()).
+  const blocks = draftBlocks(ctx.draft.body);
 
   const { html, text } = renderMail({ blocks });
   return { subject, html, text };

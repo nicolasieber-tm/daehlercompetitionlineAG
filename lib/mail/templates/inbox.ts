@@ -17,19 +17,17 @@ import { formatDate, inquiryNumberLabel } from "@/lib/i18n/format";
 import { goalText } from "@/lib/inquiry/summary";
 import { displayItemFields, isStageItem } from "@/lib/catalog/product-display";
 import { vehicleInternalLine } from "@/lib/catalog/vehicle-label";
-import { buildBeforeAfterRows } from "@/lib/catalog/before-after";
+import { isMultiple } from "@/lib/catalog/package";
 import type { MailInquiryContext, MailInquiryItem } from "../types";
 import { categoriesWithoutItems } from "@/lib/draft/template";
 import type { FlowCategory } from "@/lib/db/rows";
 import {
-  beforeAfterTable,
   buttonLink,
   categoryLabel,
   checklist,
   definitionList,
-  estimateBox,
-  itemList,
-  monoBlock,
+  draftQuote,
+  itemTable,
   optionLabel,
   paragraph,
   quote,
@@ -171,22 +169,6 @@ export function buildInbox(ctx: MailInquiryContext): { subject: string; html: st
   const character = characterLabel(inquiry.character) ?? "";
   const timing = optionLabel(de.steps.timing.options, inquiry.timing) ?? t.none;
   const hasOnRequest = ctx.items.some((item) => item.price_status !== "priced");
-  // Kundenwunsch (CLAUDE.md Abschnitt "AUFGABE"): dieselbe Vorher/Nachher-
-  // Übersicht wie in der Kundenmail (confirmation.ts/summary.ts), hier als
-  // kompakter Klartext-Block (monoBlock(), keine farbige HTML-Tabelle),
-  // "damit dÄHLer dasselbe sieht" wie der Kunde. Nur die .text-Fassung von
-  // beforeAfterTable() wird verwendet (dieselben Zeilen wie in der
-  // Kundenmail), die farbige .html-Fassung bleibt dem Kunden vorbehalten.
-  const showBeforeAfter = inquiry.categories.length > 0 || inquiry.consulting;
-  const beforeAfterRows = buildBeforeAfterRows({
-    categories: inquiry.categories,
-    consulting: inquiry.consulting,
-    items: ctx.items,
-    character: inquiry.character,
-    seriesPs: inquiry.series_ps,
-    locale: LOCALE,
-  });
-
   const blocks = [
     paragraph(de.mail.inbox.intro),
     definitionList([
@@ -210,24 +192,23 @@ export function buildInbox(ctx: MailInquiryContext): { subject: string; html: st
       },
       { label: t.character, value: character },
       { label: t.timing, value: timing },
+      { label: t.fitting, value: optionLabel(de.steps.timing.fittingOptions, inquiry.fitting) ?? "" },
     ]),
     paragraph(t.package),
-    itemList(inboxItems(ctx.items), LOCALE),
-    estimateBox({
+    // Rückmeldung dÄHLer 30.11.2026: Positionen als Tabelle, ohne
+    // Vorher/Nachher-Block (den braucht dÄHLer in seiner Mail nicht).
+    itemTable(inboxItems(ctx.items), LOCALE, {
       estimatedTotal: ctx.estimatedTotal,
       estimatedFrom: ctx.items.some((item) => item.price_status === "priced" && item.price_from === true),
       hasOnRequest,
-      locale: LOCALE,
+      multiple: isMultiple(ctx.items.map((item) => item.price_status === "priced" && item.price_total != null)),
     }),
-    ...(showBeforeAfter
-      ? [paragraph(t.beforeAfter), monoBlock(beforeAfterTable(beforeAfterRows, LOCALE).text)]
-      : []),
     ...(ctx.checks.length > 0
       ? [paragraph(t.checks), checklist(ctx.checks.map((c) => c.text))]
       : []),
     ...(inquiry.message ? [paragraph(t.customerWrites), quote(inquiry.message)] : []),
     paragraph(admin.mail.inbox.draftHeading),
-    quote(ctx.draft.body),
+    ...draftQuote(ctx.draft.body),
     buttonLink(admin.mail.inbox.button, ctx.adminUrl),
   ];
 

@@ -166,6 +166,8 @@ export interface Inquiry {
   timing: string | null;
   /** Optionale Anrede (herr | frau), siehe db/migrations/0009_inquiries_salutation.sql. */
   salutation: string | null;
+  /** with_fitting | parts_only, siehe db/migrations/0010_inquiries_fitting.sql. */
+  fitting: string;
   first_name: string | null;
   last_name: string | null;
   city: string | null;
@@ -325,6 +327,9 @@ export type Locale = "de" | "en";
 
 /** inquiries.character */
 export type Character = "dezent" | "sportlich" | "maximum";
+
+/** inquiries.fitting (Terminschritt: mit Einbau oder nur Teile) */
+export type Fitting = "with_fitting" | "parts_only";
 
 /** inquiries.timing (Zeitraum-Chips, sprachneutrale ID, siehe lib/i18n) */
 export type Timing = "asap" | "m1_2" | "m3_6" | "flexible";

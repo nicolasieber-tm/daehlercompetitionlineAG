@@ -6,12 +6,13 @@
 // fehlgeschlagener Versand (z.B. Resend-Sandbox lehnt ab) bleibt als
 // Inline-Fehlermeldung sichtbar, zusätzlich zum Toast (Playwright-Test der
 // Aufgabenstellung: "Fehler sichtbar").
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { admin } from "@/lib/i18n/admin";
 import { tf } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui";
 import { regenerateDraftAction, saveDraftAction, sendReplyAction } from "@/app/admin/actions/inquiries";
+import { draftBlocks, renderMail } from "@/lib/mail/render";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CopyButton } from "./CopyButton";
 import { FormField } from "./FormField";
@@ -44,6 +45,28 @@ export function DraftEditor({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Rückmeldung dÄHLer 30.11.2026: neben dem Textfeld die Mail, wie sie
+  // beim Kunden ankommt (dieselbe Darstellung wie lib/mail/templates/
+  // reply.ts: Tabellen, hängender Einzug, Summe in der Preisspalte).
+  const previewHtml = useMemo(() => renderMail({ blocks: draftBlocks(body) }).html, [body]);
+  const previewRef = useRef<HTMLIFrameElement>(null);
+  // Höhe an den Inhalt anpassen, damit die ganze Mail ohne inneres Scrollen
+  // sichtbar ist. Das iframe kann schon vor der Hydration geladen sein,
+  // deshalb zusätzlich sofort messen, nicht nur beim load-Ereignis.
+  useEffect(() => {
+    const frame = previewRef.current;
+    if (!frame) return;
+    const fit = () => {
+      const doc = frame.contentDocument;
+      if (!doc?.documentElement) return;
+      // Erst zurücksetzen, sonst schrumpft die Höhe nicht, wenn der Text kürzer wird.
+      frame.style.height = "0px";
+      frame.style.height = `${doc.documentElement.scrollHeight}px`;
+    };
+    frame.addEventListener("load", fit);
+    fit();
+    return () => frame.removeEventListener("load", fit);
+  }, [previewHtml]);
 
   function handleSave() {
     setSendError(null);
@@ -115,11 +138,26 @@ export function DraftEditor({
               disabled: pending,
             }}
           />
-          <div className="flex flex-col gap-1.5">
-            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
-              {admin.detail.draft.body}
-            </span>
-            <Textarea value={body} onChange={(e) => setBody(e.target.value)} disabled={pending} />
+          <div className="grid gap-4 md2:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+                {admin.detail.draft.body}
+              </span>
+              <Textarea value={body} onChange={(e) => setBody(e.target.value)} disabled={pending} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+                {admin.detail.draft.preview}
+              </span>
+              {/* sandbox ohne Skripte, allow-same-origin nur für die Höhenanpassung (useEffect oben). */}
+              <iframe
+                ref={previewRef}
+                title={admin.detail.draft.preview}
+                srcDoc={previewHtml}
+                sandbox="allow-same-origin"
+                className="min-h-[320px] w-full rounded-[2px] border border-line-alt bg-white"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1 text-xs text-dim">

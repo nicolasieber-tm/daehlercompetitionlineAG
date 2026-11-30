@@ -203,6 +203,7 @@ export async function createInquiry(
       consulting: payload.consulting,
       character: payload.character as Character | null,
       timing: payload.timing as Timing,
+      fitting: payload.fitting,
       year: payload.year,
       gearbox: payload.gearbox,
       line,
@@ -335,6 +336,7 @@ export async function createInquiry(
       categories: payload.categories,
       consulting: payload.consulting,
       timing: payload.timing as Timing,
+      partsOnly: payload.fitting === "parts_only",
       hasPricelist: family.has_pricelist,
       items: draftItems,
       estimatedTotal,
@@ -357,14 +359,14 @@ export async function createInquiry(
       insert into inquiries (
         number, status, source, locale, family_id, model_id, vehicle_text, year, been_here, gearbox,
         series_ps, line, body_style, drive, categories, consulting, selections, follow_up_answers, character, timing,
-        salutation, first_name, last_name, city, phone, email, channel, message, estimated_total, checks,
+        fitting, salutation, first_name, last_name, city, phone, email, channel, message, estimated_total, checks,
         draft_subject, draft_reply, share_token, translations
       ) values (
         ${number}, 'neu', ${opts.source}, ${payload.locale}, ${payload.familyId}, ${payload.modelId},
         ${payload.vehicleText}, ${payload.year}, ${payload.beenHere}, ${payload.gearbox},
         ${payload.seriesPs}, ${line}, ${bodyStyle}, ${drive}, ${payload.categories}, ${payload.consulting}, ${sql.json(selectionsJson)},
         ${sql.json(payload.followUpAnswers)}, ${payload.character}, ${payload.timing},
-        ${payload.salutation}, ${payload.firstName}, ${payload.lastName}, ${payload.city}, ${payload.phone}, ${payload.email},
+        ${payload.fitting}, ${payload.salutation}, ${payload.firstName}, ${payload.lastName}, ${payload.city}, ${payload.phone}, ${payload.email},
         ${payload.channel}, ${payload.message || null}, ${estimatedTotal}, ${sql.json(JSON.parse(JSON.stringify(checks)))},
         ${draft.subject}, ${draft.body}, ${shareToken},
         ${translationsJson ? sql.json(translationsJson) : null}

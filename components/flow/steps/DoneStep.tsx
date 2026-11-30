@@ -8,7 +8,7 @@ import type { Dispatch } from "react";
 import { BeforeAfter, Button, PowerAfterValue, PowerBeforeValue, Question, StepLabel, Summary } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import { chfPrice, isFromPriceNote } from "@/lib/i18n/format";
-import { isPackage } from "@/lib/catalog/package";
+import { isMultiple, isPackage } from "@/lib/catalog/package";
 import { fillMailText } from "@/lib/mail/texts";
 import { displayItemFields, isStageItem } from "@/lib/catalog/product-display";
 import type { TranslationMap } from "@/lib/translations/resolve";
@@ -70,11 +70,11 @@ export function DoneStep({
   const total = selectionTotal(state);
   const unpriced = hasUnpricedSelection(state);
   const totalValue = total != null ? chfPrice(total, locale, selectionTotalIsFrom(state)) : t.steps.done.package.onRequest;
-  // Rückmeldung dÄHLer 26.11./27.11.2026: ab zwei Positionen mit Preis die
-  // Summe der Einzelpreise und darunter der Paket-Hinweis (lib/catalog/package.ts).
-  const packageNote = isPackage(
-    allSelectedProducts(state).map((p) => p.priceStatus === "priced" && p.priceTotal != null),
-  )
+  // Rückmeldung dÄHLer 26.11./27.11./30.11.2026: ab zwei Positionen mit
+  // Preis die Summe der Einzelpreise, ab drei darunter der Sonderpreis-
+  // Hinweis (lib/catalog/package.ts).
+  const pricedFlags = allSelectedProducts(state).map((p) => p.priceStatus === "priced" && p.priceTotal != null);
+  const packageNote = isPackage(pricedFlags)
     ? fillMailText(packageOfferText, {
         vorname: state.contact.firstName.trim(),
         name: state.contact.lastName.trim(),
@@ -82,7 +82,7 @@ export function DoneStep({
       })
     : null;
   const pkgDict = t.steps.done.package;
-  const totalLabel = packageNote
+  const totalLabel = isMultiple(pricedFlags)
     ? unpriced
       ? pkgDict.totalSingleWithOnRequest
       : pkgDict.totalSingle

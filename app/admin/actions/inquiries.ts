@@ -16,6 +16,7 @@ import {
   setInquiryStatus,
 } from "@/lib/admin/inquiries";
 import { buildMailContext } from "@/lib/inquiry/context";
+import { unfilledDraftPlaceholder } from "@/lib/draft/template";
 import { sendInquiryMail } from "@/lib/mail";
 import { markAnswerReceived, markReplied } from "@/lib/followups/schedule";
 import type { InquiryStatus } from "@/lib/db/rows";
@@ -115,6 +116,14 @@ export async function sendReplyAction(
   const trimmedBody = body.trim();
   if (!trimmedSubject || !trimmedBody) {
     return { ok: false, error: "Betreff und Text dürfen nicht leer sein." };
+  }
+  // Rückmeldung dÄHLer 30.11.2026: Sonderpreis und Teilepreis setzt dÄHLer
+  // im Entwurf ein (lib/draft/template.ts). Ein vergessener Platzhalter darf
+  // nicht beim Kunden landen.
+  const placeholder = unfilledDraftPlaceholder(trimmedBody);
+  if (placeholder) {
+    await saveDraftData(inquiryId, trimmedSubject, trimmedBody);
+    return { ok: false, error: `Im Entwurf steht noch «${placeholder}». Bitte den Betrag eintragen.` };
   }
 
   await saveDraftData(inquiryId, trimmedSubject, trimmedBody);

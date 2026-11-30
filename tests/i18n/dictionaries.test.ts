@@ -134,6 +134,7 @@ describe("Sprachneutrale IDs bei Auswahlwerten", () => {
         "steps.character.options",
         "steps.contact.channels",
         "steps.contact.salutations",
+        "steps.timing.fittingOptions",
         "steps.timing.options",
       ].sort(),
     );
@@ -184,21 +185,21 @@ describe("Sprachneutrale IDs bei Auswahlwerten", () => {
 describe("draft.priceLine: reine Faktenzeile", () => {
   it("deutsch", () => {
     expect(tf(de.draft.priceLine, { price: "CHF 4'180" })).toBe(
-      "Richtpreis für das Gesamtpaket: CHF 4'180, inklusive Montage, exklusive MFK.",
+      "Richtpreis für das Gesamtpaket: CHF 4'180, inklusive Montage und MFK-Papieren.",
     );
     expect(de.draft.priceLineOnRequest).toBe(
-      "Den Richtpreis nennen wir Ihnen nach kurzer Prüfung, inklusive Montage, exklusive MFK.",
+      "Den Richtpreis nennen wir Ihnen nach kurzer Prüfung, inklusive Montage und MFK-Papieren.",
     );
   });
 
   it("englisch", () => {
     expect(tf(en.draft.priceLine, { price: "CHF 4'180" })).toBe(
-      "Indicative price for the complete package: CHF 4'180, including fitting, excluding roadworthiness test.",
+      "Indicative price for the complete package: CHF 4'180, including fitting and approval papers.",
     );
   });
 
   it("Empfehlungsform: Preiszeile ohne Gedankenstrich", () => {
-    expect(tf(de.draft.recommendationPrice, { price: chf(7300) })).toBe("Preis: CHF 7'300, inklusive Montage, exklusive MFK");
+    expect(tf(de.draft.recommendationPrice, { price: chf(7300) })).toBe("Preis: CHF 7'300, inklusive Montage und MFK-Papieren");
     expect(tf(de.draft.recommendation, { name: "CDC2 FORGED" })).toBe("Unsere Empfehlung: CDC2 FORGED");
   });
 });

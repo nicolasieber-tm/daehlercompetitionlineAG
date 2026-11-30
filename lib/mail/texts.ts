@@ -108,7 +108,7 @@ export const DEFAULT_MAIL_TEXTS: Record<Locale, MailTexts> = {
       "Wir freuen uns, Ihr Fahrzeug gemeinsam mit Ihnen sportlich und technisch sinnvoll weiterzuentwickeln.\n\n" +
       "Sportliche Grüsse aus Belp\n\ndÄHLer Competition Line AG",
     text_package_offer:
-      "Bei mehreren Positionen prüfen wir gerne ein unverbindliches Paketangebot mit Preisvorteil für Sie.",
+      "Ab drei Positionen erhalten Sie von uns einen Sonderpreis für das Paket, diesen nennen wir Ihnen im Angebot.",
     text_draft_intro:
       "Guten Tag {{anrede}}\n\n" +
       "Gerne kommen wir auf Ihre Anfrage Nr. {{nummer}} für Ihren {{fahrzeug}} zurück.",
@@ -122,14 +122,15 @@ export const DEFAULT_MAIL_TEXTS: Record<Locale, MailTexts> = {
     text_draft_question_fahrwerk:
       "Damit wir Ihnen ein exakt auf Ihr Fahrzeug abgestimmtes Angebot erstellen können, bitten wir Sie noch um eine kurze Rückmeldung, " +
       "ob Ihr {{modell}} mit dem adaptiven M-Fahrwerk ausgestattet ist. Anschliessend können wir die Details prüfen und Ihnen den definitiven Preis bestätigen.",
-    text_draft_question_motor_auspuff:
-      "Damit wir Ihnen ein exakt auf Ihr Fahrzeug abgestimmtes Angebot erstellen können, prüfen wir die gewünschte Kombination aus " +
-      "Software-Leistungssteigerung und Abgasanlage. Anschliessend bestätigen wir Ihnen gerne den definitiven Preis.",
-    text_draft_question_generic:
-      "Damit wir Ihnen ein exakt auf Ihr Fahrzeug abgestimmtes Angebot erstellen können, prüfen wir die gewünschte Ausführung. " +
-      "Anschliessend bestätigen wir Ihnen gerne den definitiven Preis.",
+    // Rückmeldung dÄHLer 30.11.2026: «prüfen wir die gewünschte Kombination»
+    // ist überflüssig, beim Antworten ist bereits geprüft. Leer = kein Absatz.
+    text_draft_question_motor_auspuff: "",
+    text_draft_question_generic: "",
+    // Rückmeldung dÄHLer 30.11.2026: ohne «Gerne übernehmen wir die
+    // fachgerechte Montage bei uns in Belp». Bei «Nur Teile» entfällt der
+    // Absatz ganz (lib/draft/template.ts).
     text_draft_timing:
-      "Gerne übernehmen wir die fachgerechte Montage bei uns in Belp. Für die kommenden Wochen können wir Ihnen bereits passende Werkstatttermine anbieten " +
+      "Für die kommenden Wochen können wir Ihnen bereits passende Werkstatttermine anbieten " +
       "und reservieren Ihnen gerne einen Termin, sobald Sie sich für die Umsetzung entschieden haben.",
     text_draft_closing:
       "Wenn Sie die Ausführung im Detail mit uns besprechen möchten, freuen wir uns auf Ihren Anruf oder Ihre kurze Rückmeldung per E-Mail.\n\n" +
@@ -159,7 +160,7 @@ export const DEFAULT_MAIL_TEXTS: Record<Locale, MailTexts> = {
       "We look forward to developing your car together with you, sporty and technically sound.\n\n" +
       "Sporty greetings from Belp\n\ndÄHLer Competition Line AG",
     text_package_offer:
-      "For several items we will be glad to check a non-binding package offer at a preferential price for you.",
+      "From three items on you receive a special package price from us, which we will state in our offer.",
     text_draft_intro:
       "Dear {{anrede}}\n\n" +
       "Following up on your enquiry no. {{nummer}} for your {{fahrzeug}}, we are pleased to send you our offer.",
@@ -172,14 +173,10 @@ export const DEFAULT_MAIL_TEXTS: Record<Locale, MailTexts> = {
     text_draft_question_fahrwerk:
       "So that we can prepare an offer that is precisely matched to your car, we would ask you for a brief reply on whether your {{modell}} " +
       "is equipped with the adaptive M suspension. We can then check the details and confirm the final price to you.",
-    text_draft_question_motor_auspuff:
-      "So that we can prepare an offer that is precisely matched to your car, we will check the desired combination of software power increase " +
-      "and exhaust system. We will then be glad to confirm the final price to you.",
-    text_draft_question_generic:
-      "So that we can prepare an offer that is precisely matched to your car, we will check the desired configuration. " +
-      "We will then be glad to confirm the final price to you.",
+    text_draft_question_motor_auspuff: "",
+    text_draft_question_generic: "",
     text_draft_timing:
-      "We would be happy to carry out the professional fitting at our workshop in Belp. We can already offer you suitable workshop dates for the coming weeks " +
+      "We can already offer you suitable workshop dates for the coming weeks " +
       "and will be glad to reserve a date for you as soon as you have decided to go ahead.",
     text_draft_closing:
       "If you would like to discuss the details with us, we look forward to your call or a brief reply by e-mail.\n\n" +

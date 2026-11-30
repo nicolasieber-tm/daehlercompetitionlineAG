@@ -517,6 +517,7 @@ export async function regenerateDraft(id: string): Promise<{ subject: string; bo
     categories: inquiry.categories as FlowCategory[],
     consulting: inquiry.consulting,
     timing: (inquiry.timing as Timing | null) ?? "flexible",
+    partsOnly: inquiry.fitting === "parts_only",
     hasPricelist: family?.has_pricelist ?? false,
     items,
     estimatedTotal: inquiry.estimated_total,

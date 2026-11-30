@@ -21,7 +21,7 @@ import { isFromPriceNote } from "@/lib/i18n/format";
 import { vehicleLineOptions } from "@/lib/catalog/vehicle-label";
 import type { VehicleLabelFamily, VehicleLabelModel } from "@/lib/catalog/vehicle-label";
 import type { Salutation } from "@/lib/mail/anrede";
-import type { BodyStyle, Brand, Channel, Drive, FlowCategory, InquiryGearbox, Timing } from "@/lib/db/rows";
+import type { BodyStyle, Brand, Channel, Drive, Fitting, FlowCategory, InquiryGearbox, Timing } from "@/lib/db/rows";
 
 export type StepId = "car" | "wish" | `cat:${FlowCategory}` | "contact" | "done";
 
@@ -96,6 +96,8 @@ export interface FlowState {
 
   // Schritt 5: Termin und Kontakt
   timing: Timing;
+  /** Mit Einbau in Belp oder nur Teile (Rückmeldung dÄHLer 30.11.2026). */
+  fitting: Fitting;
   channel: Channel;
   /** Optionale Anrede (Rückmeldung dÄHLer 28.10.2026), nichts vorausgewählt. */
   salutation: Salutation | null;
@@ -142,6 +144,7 @@ export function initialFlowState(): FlowState {
     message: "",
 
     timing: "asap",
+    fitting: "with_fitting",
     channel: "phone",
     salutation: null,
     contact: { firstName: "", lastName: "", city: "", phone: "", email: "" },
@@ -328,6 +331,7 @@ export type FlowAction =
   | { type: "REMOVE_UPSELL_CATEGORY"; category: FlowCategory }
   | { type: "SET_MESSAGE"; message: string }
   | { type: "SET_TIMING"; timing: Timing }
+  | { type: "SET_FITTING"; fitting: Fitting }
   | { type: "SET_CHANNEL"; channel: Channel }
   | { type: "SET_SALUTATION"; salutation: Salutation }
   | { type: "SET_CONTACT_FIELD"; field: keyof ContactFields; value: string }
@@ -552,6 +556,8 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
 
     case "SET_TIMING":
       return { ...state, timing: action.timing };
+    case "SET_FITTING":
+      return { ...state, fitting: action.fitting };
 
     case "SET_SALUTATION":
       // Erneutes Antippen hebt die Auswahl wieder auf (optional, nichts vorausgewählt).

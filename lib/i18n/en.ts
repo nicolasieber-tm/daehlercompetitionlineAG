@@ -37,7 +37,8 @@ export const en: Dictionary = {
     next: "Next",
     submit: "Send request",
     soFar: "So far {price}",
-    soFarPackage: "Single prices {price} · package offer possible",
+    soFarMultiple: "Single prices {price}",
+    soFarPackage: "Single prices {price} · special price",
     stepOf: "Step {current} of {total}",
     toInternal: "How this arrives at dÄHLer",
     retry: "Try again",
@@ -146,7 +147,7 @@ export const en: Dictionary = {
         "The rear silencer you selected comes without tailpipes. Select matching tailpipes above, or we will advise you.",
       loading: "Loading products …",
       priceHintData:
-        "Indicative prices marked \"from\", taken from our product list for the {model}, including fitting, excluding roadworthiness test.",
+        "Indicative prices marked \"from\", taken from our product list for the {model}, including fitting and approval papers, excluding the inspection appointment.",
       priceHintGeneric: "We will let you know the prices for this vehicle personally.",
       cluster: {
         single: "Choose one variant",
@@ -269,6 +270,13 @@ export const en: Dictionary = {
         { id: "m3_6", label: "In 3 to 6 months" },
         { id: "flexible", label: "Flexible" },
       ],
+      fittingLabel: "Fitting",
+      fittingOptions: [
+        { id: "with_fitting", label: "With fitting at our workshop in Belp" },
+        { id: "parts_only", label: "Parts only" },
+      ],
+      fittingPartsOnlyHint:
+        "The prices shown include fitting. We will state the price for the parts without fitting in our offer.",
     },
 
     contact: {
@@ -383,6 +391,7 @@ export const en: Dictionary = {
       vehicleLabel: "Vehicle",
       wishLabel: "Wish",
       timingLabel: "Timing",
+      fittingLabel: "Fitting",
       channelLabel: "Contact",
       nowText: "Your request has been received and logged.",
     },
@@ -416,6 +425,8 @@ export const en: Dictionary = {
     familie_ohne_preisliste: "Vehicle without a price list: add prices and availability manually.",
     produkt_auf_anfrage: "An item with status \"on request\" was selected: confirm the price manually.",
     komplettpaket_gewuenscht: "Complete package requested: put together a proposal based on the character.",
+    sonderpreis_eintragen: "Three or more items: enter the special price in the draft reply.",
+    nur_teile: "Customer wants the parts only, without fitting: enter the parts price in the draft reply.",
     getriebe_unbekannt:
       "A gearbox-specific item was selected but the gearbox (manual/automatic) is not known: clarify before confirming.",
     vmax_doppelt:
@@ -452,10 +463,16 @@ export const en: Dictionary = {
       "With {stage} your {model} reaches {detail}, WLTP tested and with a Swiss approval certificate. The one year warranty extension to the factory warranty is included.",
     // See de.ts: the price line only states facts, the follow-up question is
     // part of the mail texts in the admin (text_draft_question_*).
-    priceLine: "Indicative price for the complete package: {price}, including fitting, excluding roadworthiness test.",
-    priceLineOnRequest: "We will let you know the indicative price after a short check, including fitting, excluding roadworthiness test.",
+    priceLine: "Indicative price for the complete package: {price}, including fitting and approval papers.",
+    priceLineMultiple: "Sum of the individual prices: {price}, including fitting and approval papers.",
+    priceLineOnRequest: "We will let you know the indicative price after a short check, including fitting and approval papers.",
+    partsOnlyLine: "You would like to purchase the parts without fitting. The prices above include fitting, your price for the parts without fitting: CHF {placeholder}",
+    partsOnlyPlaceholder: "[enter parts price]",
+    specialPriceLine: "Your special package price: CHF {placeholder}",
+    specialPricePlaceholder: "[enter special price]",
+    mfkOffer: "On request we will be glad to take care of the inspection appointment and registration at the MFK for you.",
     recommendation: "Our recommendation: {name}",
-    recommendationPrice: "Price: {price}, including fitting, excluding roadworthiness test",
+    recommendationPrice: "Price: {price}, including fitting and approval papers",
     recommendationPriceInPreparation: "Price: in preparation",
     recommendationPriceOnRequest: "Price: on request",
     // No hardcoded text: name comes from settings.signature_name, {company}

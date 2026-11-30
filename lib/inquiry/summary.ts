@@ -25,6 +25,7 @@ import { displayItemFields, isStageItem } from "@/lib/catalog/product-display";
 import type { MailInquiryContext, MailInquiryItem } from "@/lib/mail/types";
 import { categoriesWithoutItems } from "@/lib/draft/template";
 import type { FlowCategory } from "@/lib/db/rows";
+import { isMultiple } from "@/lib/catalog/package";
 
 const LOCALE = "de" as const;
 const t = admin.mail.inbox.ticket;
@@ -190,10 +191,11 @@ export function buildSummaryText(ctx: MailInquiryContext): string {
     ...(withoutProducts.length > 0 ? [line(t.withoutProducts, withoutProducts.join(", "))] : []),
     ...(character ? [line(t.character, character)] : []),
     line(t.timing, timing),
+    line(t.fitting, optionLabel(de.steps.timing.fittingOptions, inquiry.fitting) ?? t.none),
     "",
     t.package,
     ...packageLines,
-    `  ${t.estimate}: ${totalValue}`,
+    `  ${isMultiple(ctx.items.map((item) => item.price_status === "priced" && item.price_total != null)) ? t.estimateMultiple : t.estimate}: ${totalValue}`,
   ];
 
   if (ctx.checks.length > 0) {
