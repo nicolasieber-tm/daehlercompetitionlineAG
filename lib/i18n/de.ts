@@ -109,7 +109,6 @@ export const de = {
         rwd: "Heckantrieb",
         xdrive: "xDrive",
       },
-      photoHint: "Preise hinterlegt",
       photoFallback: "Foto folgt",
       carShotCaption: "{model} by dÄHLer",
       fuelGroups: {

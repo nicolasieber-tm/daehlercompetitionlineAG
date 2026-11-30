@@ -27,12 +27,21 @@ const FAMILIES = [
   family("BMW", "1er M E82", ["E82"], ["1er M"]),
   family("BMW", "2er F22, F23", ["F22", "F23"], ["218i", "M240i"]),
   family("BMW", "1er F70", ["F70"], ["120", "M135"]),
+  family("BMW", "M3 / M4 G80, G81, G82, G83", ["G80", "G81", "G82", "G83"], ["M3/Comp.", "M3 Touring", "M4/Comp."]),
   family("BMW", "Älteres Modell", [], []),
 ];
 
 const labels = (q: string) => searchVehicles(FAMILIES, q).map((h) => (h.model ? `${h.model.name} · ${h.family.name}` : h.family.name));
 
 describe("searchVehicles", () => {
+  it("stellt genaue Treffer vor Wortanfänge (bei «M3» der M3 vor den M35i)", () => {
+    expect(labels("M3")).toEqual([
+      "M3/Comp. · M3 / M4 G80, G81, G82, G83",
+      "M3 Touring · M3 / M4 G80, G81, G82, G83",
+      "M35i · 1er F40",
+    ]);
+  });
+
   it("zeigt bei «1er» alle 1er-Baureihen", () => {
     expect(labels("1er")).toEqual(["1er F40", "1er F20, F21", "1er M E82", "1er F70"]);
   });
