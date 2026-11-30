@@ -118,8 +118,8 @@ export function Tile({
       ) : null}
       {/* Rückmeldung dÄHLer 30.11.2026: Produktnamen aus der Excel in ihrer
           Schreibweise, Fliesstext-Schrift statt Versalien in der Display-
-          Schrift. Umbruch zwischen Wörtern, lange Komposita mit Trennstrich. */}
-      <span className="break-words hyphens-auto pr-5 text-base font-semibold leading-snug">
+          Schrift. Umbruch zwischen Wörtern, ohne automatische Silbentrennung. */}
+      <span className="break-words pr-5 text-base font-semibold leading-snug">
         {title}
       </span>
       {subtitle ? (
