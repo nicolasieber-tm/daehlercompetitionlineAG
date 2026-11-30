@@ -2,6 +2,7 @@ import { admin } from "@/lib/i18n/admin";
 import { chf, chfPrice } from "@/lib/i18n/format";
 import { categoryLabel } from "@/lib/mail/render";
 import { displayItemFields } from "@/lib/catalog/product-display";
+import { isMultiple, isPackage } from "@/lib/catalog/package";
 import type { MailInquiryContext } from "@/lib/mail/types";
 import { Card } from "./Card";
 import { Table, TableBody, TableHead, Th, Td } from "./Table";
@@ -9,6 +10,7 @@ import { Table, TableBody, TableHead, Th, Td } from "./Table";
 /** Strukturierte Paket-Tabelle (Preise), zusätzlich zum Monospace-Ticket (components/admin/SummaryBlock.tsx). */
 export function PackageTable({ ctx }: { ctx: MailInquiryContext }) {
   const { items, estimatedTotal, inquiry } = ctx;
+  const pricedFlags = items.map((item) => item.price_status === "priced" && item.price_total != null);
 
   // Rückmeldung erster Klicktest (CLAUDE.md Abschnitt "AUFGABE", Punkt 1):
   // dieselbe Positionsdarstellung wie im Antwortentwurf/den Mails ("Stufe 1
@@ -67,7 +69,11 @@ export function PackageTable({ ctx }: { ctx: MailInquiryContext }) {
       )}
       <div className="mt-4 flex items-center justify-between border-t-2 border-red pt-3">
         <span className="font-display text-xs font-semibold uppercase tracking-[0.1em] text-muted">
-          {admin.detail.package.total}
+          {isPackage(pricedFlags)
+            ? admin.detail.package.totalPackage
+            : isMultiple(pricedFlags)
+              ? admin.detail.package.totalMultiple
+              : admin.detail.package.total}
         </span>
         <span className="font-mono text-lg font-bold text-text">
           {estimatedTotal != null ? chf(estimatedTotal) : admin.list.onRequest}

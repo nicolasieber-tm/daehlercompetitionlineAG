@@ -190,6 +190,9 @@ export const admin = {
       item: "Position",
       price: "Preis",
       total: "Richtpreis",
+      // Ab zwei bzw. drei Positionen mit Preis (lib/catalog/package.ts).
+      totalMultiple: "Summe der Einzelpreise",
+      totalPackage: "Summe der Einzelpreise · Sonderpreis im Entwurf eintragen",
       empty: "Keine Positionen gewählt.",
       adviceRequested: "Komplettpaket, Beratung gewünscht",
     },
@@ -207,6 +210,8 @@ export const admin = {
       title: "Antwortentwurf",
       subject: "Betreff",
       body: "Text",
+      // Rückmeldung dÄHLer 30.11.2026: die Mail, wie sie beim Kunden ankommt.
+      preview: "So sieht es der Kunde",
       save: "Speichern",
       saved: "Entwurf gespeichert.",
       regenerate: "Entwurf neu erzeugen",
@@ -853,6 +858,7 @@ export const admin = {
         viaWeb: "via daehler.com",
         viaQuick: "via Schnellweg",
         estimate: "Richtpreis",
+        estimateMultiple: "Summe der Einzelpreise",
         // Bewusst ohne Gedankenstrich (siehe CLAUDE.md): definitionList()
         // blendet leere Zeilen ohnehin aus, dieser Fallback greift nur bei
         // Werten, die als Textbaustein (nicht als eigene Zeile) verwendet

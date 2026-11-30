@@ -463,44 +463,85 @@ const DRAFT_PRICE = /,\s*((?:ab |from )?CHF\s?[\d'’.,]+(?:\.–|\.-)?|in Vorbe
  * selbst, so wie er im Admin steht.
  */
 export function draftBlocks(body: string): MailBlock[] {
-  return body
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => {
-      const lines = p.split("\n");
-      if (!lines.some((line) => DRAFT_BULLET.test(line))) return paragraph(p);
-      // Zeilen ohne Aufzählungszeichen: eingerückt (Achszeilen eines
-      // Radsatzes) gehören zur Position darüber, sonst Bereichsüberschrift.
-      const entries: { kind: "heading" | "item"; label: string[]; price: string | null }[] = [];
-      for (const line of lines) {
-        const last = entries[entries.length - 1];
-        if (DRAFT_BULLET.test(line)) {
-          const content = line.replace(DRAFT_BULLET, "");
-          const match = content.match(DRAFT_PRICE);
-          entries.push(
-            match && match.index !== undefined
-              ? { kind: "item", label: [content.slice(0, match.index)], price: match[1] }
-              : { kind: "item", label: [content], price: null },
-          );
-        } else if (/^\s+\S/.test(line) && last?.kind === "item") {
-          last.label.push(line.trim());
-        } else if (line.trim()) {
-          entries.push({ kind: "heading", label: [line.trim()], price: null });
-        }
+  const blocks: MailBlock[] = [];
+  let previousWasTable = false;
+  for (const p of body.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean)) {
+    // Summenabsatz direkt nach den Positionen («Summe der Einzelpreise: CHF
+    // 17'060, inklusive …», «Ihr Sonderpreis für das Paket: CHF 15'900»):
+    // als letzte Zeilen in dieselbe Preisspalte, mit Linie darüber
+    // (Rückmeldung dÄHLer 30.11.2026). Hat dÄHLer die Zeile umformuliert und
+    // passt sie nicht mehr, bleibt sie ein normaler Absatz.
+    const totals = previousWasTable ? parseTotalLines(p) : null;
+    if (totals) {
+      const prev = blocks[blocks.length - 1];
+      blocks[blocks.length - 1] = {
+        html: prev.html.replace(/<\/table>$/, `${totals}</table>`),
+        text: `${prev.text}\n\n${p}`,
+      };
+      previousWasTable = false;
+      continue;
+    }
+    const block = draftBlock(p);
+    previousWasTable = block.html.startsWith("<table");
+    blocks.push(block);
+  }
+  return blocks;
+}
+
+const DRAFT_TOTAL = /^([^:\n]{3,60}):\s*((?:ab |from )?CHF\s?(?:[\d'’.,]+(?:\.–|\.-)?|\[[^\]]+\]))(?:,\s*(.*?))?\.?\s*$/i;
+
+/** Zeilen eines Summenabsatzes als Tabellenzeilen (Label fett links, Betrag fett rechts, Zusatz klein darunter), sonst null. */
+function parseTotalLines(p: string): string | null {
+  const lines = p.split("\n");
+  const matches = lines.map((line) => line.trim().match(DRAFT_TOTAL));
+  if (matches.some((m) => !m)) return null;
+  return (matches as RegExpMatchArray[])
+    .map((m, i) => {
+      const border = i === 0 ? `border-top:1px solid ${TEXT};` : "";
+      const top = i === 0 ? 8 : 4;
+      const note = m[3] ? `<br><span style="font-weight:normal;font-size:13px;">${escapeHtml(m[3])}</span>` : "";
+      return (
+        `<tr><td style="${TABLE_CELL}font-weight:bold;padding:${top}px 0 0;${border}">${escapeHtml(m[1])}${note}</td>` +
+        `<td style="${PRICE_CELL}font-weight:bold;padding-top:${top}px;${border}">${escapeHtml(m[2])}</td></tr>`
+      );
+    })
+    .join("");
+}
+
+/** Ein Absatz des Entwurfs: mit Aufzählung als Tabelle, sonst normaler Absatz. */
+function draftBlock(p: string): MailBlock {
+  const lines = p.split("\n");
+  if (!lines.some((line) => DRAFT_BULLET.test(line))) return paragraph(p);
+  // Zeilen ohne Aufzählungszeichen: eingerückt (Achszeilen eines
+  // Radsatzes) gehören zur Position darüber, sonst Bereichsüberschrift.
+  const entries: { kind: "heading" | "item"; label: string[]; price: string | null }[] = [];
+  for (const line of lines) {
+    const last = entries[entries.length - 1];
+    if (DRAFT_BULLET.test(line)) {
+      const content = line.replace(DRAFT_BULLET, "");
+      const match = content.match(DRAFT_PRICE);
+      entries.push(
+        match && match.index !== undefined
+          ? { kind: "item", label: [content.slice(0, match.index)], price: match[1] }
+          : { kind: "item", label: [content], price: null },
+      );
+    } else if (/^\s+\S/.test(line) && last?.kind === "item") {
+      last.label.push(line.trim());
+    } else if (line.trim()) {
+      entries.push({ kind: "heading", label: [line.trim()], price: null });
+    }
+  }
+  const rows = entries
+    .map((e, i) => {
+      if (e.kind === "heading") return headingRow(e.label[0], i === 0);
+      const labelHtml = e.label.map((part) => escapeHtml(part)).join("<br>");
+      if (e.price === null) {
+        return `<tr><td colspan="2" style="${TABLE_CELL}padding:3px 0;">${hangingLine(labelHtml)}</td></tr>`;
       }
-      const rows = entries
-        .map((e, i) => {
-          if (e.kind === "heading") return headingRow(e.label[0], i === 0);
-          const labelHtml = e.label.map((part) => escapeHtml(part)).join("<br>");
-          if (e.price === null) {
-            return `<tr><td colspan="2" style="${TABLE_CELL}padding:3px 0;">${hangingLine(labelHtml)}</td></tr>`;
-          }
-          return priceRow(labelHtml, e.price);
-        })
-        .join("");
-      return { html: tableHtml(rows), text: p };
-    });
+      return priceRow(labelHtml, e.price);
+    })
+    .join("");
+  return { html: tableHtml(rows), text: p };
 }
 
 /**

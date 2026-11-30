@@ -164,3 +164,26 @@ describe("draftBlocks: Struktur des Antwortentwurfs in der Mail", () => {
     expect(block.html).not.toContain(">Vorderachse: 10 × 20 Zoll</td>");
   });
 });
+
+describe("draftBlocks: Summe in der Preisspalte (Rückmeldung dÄHLer 30.11.2026)", () => {
+  const items = "Motor\n- Stufe 1, CHF 4'180\n\nAuspuff\n- Komplettanlage, CHF 5'260\n- Endrohre, CHF 840";
+
+  it("Summe und Sonderpreis direkt nach den Positionen werden letzte Zeilen der letzten Tabelle", () => {
+    const body = `${items}\n\nSumme der Einzelpreise: CHF 10'280, inklusive Montage und MFK-Papieren.\nIhr Sonderpreis für das Paket: CHF 9'500`;
+    const blocks = draftBlocks(body);
+    expect(blocks).toHaveLength(2);
+    expect(blocks[1].html).toMatch(/>Summe der Einzelpreise<br><span[^>]*>inklusive Montage und MFK-Papieren<\/span><\/td><td[^>]*border-top:1px solid #000000;[^>]*>CHF 10&#39;280<\/td>/);
+    expect(blocks[1].html).toMatch(/>Ihr Sonderpreis für das Paket<\/td><td[^>]*>CHF 9&#39;500<\/td><\/tr><\/table>$/);
+    expect(blocks.map((b) => b.text).join("\n\n")).toBe(body);
+  });
+
+  it("umformulierte oder entfernte Summe bleibt normaler Absatz", () => {
+    const blocks = draftBlocks(`${items}\n\nDer Gesamtpreis beträgt rund CHF 10'000.`);
+    expect(blocks[2].html).toBe("<p style=\"margin:0 0 16px;\">Der Gesamtpreis beträgt rund CHF 10&#39;000.</p>");
+  });
+
+  it("Summe nicht direkt nach einer Positionstabelle: normaler Absatz", () => {
+    const blocks = draftBlocks("Guten Tag\n\nSumme der Einzelpreise: CHF 10'280, inklusive Montage.");
+    expect(blocks[1].html.startsWith("<p")).toBe(true);
+  });
+});

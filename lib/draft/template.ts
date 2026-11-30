@@ -399,8 +399,11 @@ export function buildDraftParagraphs(
       [introParagraph, false],
       [itemsIntro, false],
       [itemsBlock, true],
-      [performanceParagraph, true],
+      // Rückmeldung dÄHLer 30.11.2026: Summe direkt nach den Positionen, in
+      // der Mail als letzte Zeilen der Preistabelle (lib/mail/render.ts
+      // draftBlocks()), danach Leistungssatz und MFK-Angebot.
       [priceParagraph, true],
+      [performanceParagraph, true],
       [fittingParagraph, true],
       [questionParagraph, false],
       [timingParagraph, false],

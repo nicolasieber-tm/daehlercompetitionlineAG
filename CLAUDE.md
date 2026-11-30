@@ -86,7 +86,7 @@ Bestätigungsmail (Entscheid 26.11.2026): Kopf mit dem Original-Schriftzug (Bild
 
 Mail-Look (Entscheid 30.11.2026, gilt für alle Kundenmails): Kopf als ein Bild mit dunklem Hintergrund und Logo (`public/img/mail-header.png`, die Gmail-App kehrt Hintergrundfarben im Dunkelmodus um), der Inhalt ist schwarz auf weiss, ohne farbige Boxen, Akzente oder grauen Rahmen, einzige Farbe ist der grüne PS-Zuwachs. Keine Fusszeile und keine Fussnote unter dem Schlussgruss, damit der Verlauf stimmt, wenn dÄHLer aus Outlook antwortet.
 
-Positionen in allen Mails als Tabelle, Preise rechtsbündig untereinander, Aufzählungen mit hängendem Einzug, auch der Antwortentwurf beim Senden (Entscheid 30.11.2026). Die interne Anfrage-Mail an dÄHLer zeigt kein Vorher/Nachher.
+Positionen in allen Mails als Tabelle, Preise rechtsbündig untereinander, Aufzählungen mit hängendem Einzug, auch der Antwortentwurf beim Senden; dort stehen Summe der Einzelpreise und Sonderpreis als letzte Zeilen der Preisspalte, der Summenabsatz folgt im Entwurf deshalb direkt auf die Positionen (Entscheid 30.11.2026). Die interne Anfrage-Mail an dÄHLer zeigt kein Vorher/Nachher.
 
 Produktkacheln im Flow (Entscheid 30.11.2026): Titel in der Schreibweise der Excel, Fliesstext-Schrift, keine Versalien.
 
@@ -111,7 +111,7 @@ Vorlage per Sie, Tonalität dÄHLer (sachlich, technisch präzise, herzlich). St
 ## Admin
 
 - Übersicht aller Anfragen mit Status, Suche, Filter nach Modell und Zeitraum.
-- Detailansicht: Zusammenfassung, Prüfhinweise, Antwortentwurf bearbeiten, «Senden» (via Resend, BCC info@), «Kopieren», Status setzen, «Antwort erhalten».
+- Detailansicht: Zusammenfassung, Prüfhinweise, Antwortentwurf bearbeiten (daneben die Mail, wie sie beim Kunden ankommt, Entscheid 30.11.2026), «Senden» (via Resend, BCC info@), «Kopieren», Status setzen, «Antwort erhalten».
 - Preislisten-Upload mit Diff.
 - Modelle: Foto hochladen/ersetzen, Kurzbeschrieb, Serien-PS/Nm.
 - Follow-up-Regeln (Posten 6).
