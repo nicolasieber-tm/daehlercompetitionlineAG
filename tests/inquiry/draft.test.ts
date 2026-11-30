@@ -4,7 +4,7 @@
 // Werte aus der Erstbefüllung (M2 G87, siehe docs/db.md), keine DB-
 // Abfrage nötig: buildDraft() ist eine reine Funktion.
 import { describe, expect, it } from "vitest";
-import { buildDraft } from "@/lib/draft/template";
+import { buildDraft, unfilledDraftPlaceholder } from "@/lib/draft/template";
 import type { DraftContext, DraftItem, DraftSettings } from "@/lib/draft/template";
 import { vehicleLabel } from "@/lib/mail/render";
 import type { ModelFamily } from "@/lib/db/rows";
@@ -79,10 +79,12 @@ const INTRO_DE = "Gerne kommen wir auf Ihre Anfrage Nr.";
 const ITEMS_INTRO_DE = "Für Ihren BMW M2 bieten wir Ihnen Folgendes an:";
 const QUESTION_FAHRWERK_DE =
   "Damit wir Ihnen ein exakt auf Ihr Fahrzeug abgestimmtes Angebot erstellen können, bitten wir Sie noch um eine kurze Rückmeldung, ob Ihr BMW M2 mit dem adaptiven M-Fahrwerk ausgestattet ist. Anschliessend können wir die Details prüfen und Ihnen den definitiven Preis bestätigen.";
-const QUESTION_GENERIC_DE =
-  "Damit wir Ihnen ein exakt auf Ihr Fahrzeug abgestimmtes Angebot erstellen können, prüfen wir die gewünschte Ausführung. Anschliessend bestätigen wir Ihnen gerne den definitiven Preis.";
+// Rückmeldung dÄHLer 30.11.2026: die Rückfragen «prüfen wir die gewünschte
+// Kombination/Ausführung» sind leer, der Terminsatz beginnt ohne «Gerne
+// übernehmen wir die fachgerechte Montage bei uns in Belp».
 const TIMING_DE =
-  "Gerne übernehmen wir die fachgerechte Montage bei uns in Belp. Für die kommenden Wochen können wir Ihnen bereits passende Werkstatttermine anbieten und reservieren Ihnen gerne einen Termin, sobald Sie sich für die Umsetzung entschieden haben.";
+  "Für die kommenden Wochen können wir Ihnen bereits passende Werkstatttermine anbieten und reservieren Ihnen gerne einen Termin, sobald Sie sich für die Umsetzung entschieden haben.";
+const MFK_DE = "Die Vorführung und Eintragung bei der MFK übernehmen wir auf Wunsch gerne für Sie.";
 const CLOSING_DE = [
   "Wenn Sie die Ausführung im Detail mit uns besprechen möchten, freuen wir uns auf Ihren Anruf oder Ihre kurze Rückmeldung per E-Mail.",
   "Wir würden uns freuen, Ihren BMW M2 gemeinsam mit Ihnen noch individueller zu gestalten.",
@@ -99,7 +101,8 @@ const M2_BODY_DE = [
     ["Fahrwerk", "- Sportfedernsatz für M2 / VA -20mm/ HA -14mm, CHF 1'630"].join("\n"),
   ].join("\n\n"),
   "Mit Stufe 1 kommt Ihr BMW M2 (G87) auf 620 PS / 740 Nm, WLTP-geprüft und mit CH-Gutachten. Die Ergänzungsgarantie zur Werksgarantie ist für ein Jahr inbegriffen.",
-  "Richtpreis für das Gesamtpaket: CHF 11'070, inklusive Montage, exklusive MFK.",
+  "Summe der Einzelpreise: CHF 11'070, inklusive Montage und MFK-Papieren.\nIhr Sonderpreis für das Paket: CHF [Sonderpreis eintragen]",
+  MFK_DE,
   QUESTION_FAHRWERK_DE,
   TIMING_DE,
   CLOSING_DE,
@@ -115,9 +118,10 @@ const M2_BODY_EN = [
     ["Suspension", "- Sportfedernsatz für M2 / VA -20mm/ HA -14mm, CHF 1'630"].join("\n"),
   ].join("\n\n"),
   "With Stage 1 your BMW M2 (G87) reaches 620 PS / 740 Nm, WLTP tested and with a Swiss approval certificate. The one year warranty extension to the factory warranty is included.",
-  "Indicative price for the complete package: CHF 11'070, including fitting, excluding roadworthiness test.",
+  "Sum of the individual prices: CHF 11'070, including fitting and approval papers.\nYour special package price: CHF [enter special price]",
+  "On request we will be glad to take care of the inspection appointment and registration at the MFK for you.",
   "So that we can prepare an offer that is precisely matched to your car, we would ask you for a brief reply on whether your BMW M2 is equipped with the adaptive M suspension. We can then check the details and confirm the final price to you.",
-  "We would be happy to carry out the professional fitting at our workshop in Belp. We can already offer you suitable workshop dates for the coming weeks and will be glad to reserve a date for you as soon as you have decided to go ahead.",
+  "We can already offer you suitable workshop dates for the coming weeks and will be glad to reserve a date for you as soon as you have decided to go ahead.",
   [
     "If you would like to discuss the details with us, we look forward to your call or a brief reply by e-mail.",
     "We would be delighted to make your BMW M2 even more individual together with you.",
@@ -148,8 +152,7 @@ const WIESMANN_BODY_DE = [
   `${INTRO_DE} 2026-0045 für Ihren Wiesmann zurück.`,
   "Für Ihren Wiesmann bieten wir Ihnen Folgendes an:",
   ["- Motor", "- Exterieur"].join("\n"),
-  "Den Richtpreis nennen wir Ihnen nach kurzer Prüfung, inklusive Montage, exklusive MFK.",
-  QUESTION_GENERIC_DE,
+  "Den Richtpreis nennen wir Ihnen nach kurzer Prüfung, inklusive Montage und MFK-Papieren.",
   TIMING_DE,
   CLOSING_DE.replace("BMW M2", "Wiesmann"),
 ].join("\n\n");
@@ -534,10 +537,12 @@ describe("buildDraft: genau eine Position, Empfehlungsform mit Achszeilen", () =
         "Unsere Empfehlung: CDC2 FORGED Schmiederadsatz",
         "Vorderachse: 9 × 20 Zoll mit Bereifung 255/30 R20",
         "Hinterachse: 10 × 20 Zoll mit Bereifung 275/30 R20",
-        "Preis: CHF 7'300, inklusive Montage, exklusive MFK",
+        "Preis: CHF 7'300, inklusive Montage und MFK-Papieren",
       ].join("\n"),
     );
     expect(body).not.toContain("Richtpreis für das Gesamtpaket");
+    expect(body).not.toContain("Sonderpreis");
+    expect(body).toContain(MFK_DE);
     expect(body).not.toContain("bestehend aus");
     expect(body).toContain(`\n\n${QUESTION_FAHRWERK_DE}\n\n${TIMING_DE}`);
     assertClean(body, SETTINGS.signaturePhone);
@@ -550,7 +555,7 @@ describe("buildDraft: genau eine Position, Empfehlungsform mit Achszeilen", () =
         "Our recommendation: CDC2 FORGED Schmiederadsatz",
         "Front axle: 9 × 20 inch with 255/30 R20 tyres",
         "Rear axle: 10 × 20 inch with 275/30 R20 tyres",
-        "Price: CHF 7'300, including fitting, excluding roadworthiness test",
+        "Price: CHF 7'300, including fitting and approval papers",
       ].join("\n"),
     );
   });
@@ -570,11 +575,11 @@ describe("buildDraft: genau eine Position, Empfehlungsform mit Achszeilen", () =
     expect(prep).toContain("\nPreis: in Vorbereitung\n");
   });
 
-  it("Stufe 1 allein: Empfehlung mit Leistungssatz, allgemeine Rückfrage", () => {
+  it("Stufe 1 allein: Empfehlung mit Leistungssatz, ohne Rückfrage (Rückmeldung 30.11.2026)", () => {
     const ctx = { ...m2Ctx(), categories: ["motor"] as DraftContext["categories"], items: [STUFE_1], estimatedTotal: 4180 };
     const { body } = buildDraft(ctx, "de");
-    expect(body).toContain("Unsere Empfehlung: Stufe 1 (620 PS / 740 Nm, M6 & A8-Getriebe)\nPreis: CHF 4'180, inklusive Montage, exklusive MFK");
-    expect(body).toContain(QUESTION_GENERIC_DE);
+    expect(body).toContain("Unsere Empfehlung: Stufe 1 (620 PS / 740 Nm, M6 & A8-Getriebe)\nPreis: CHF 4'180, inklusive Montage und MFK-Papieren");
+    expect(body).not.toContain("prüfen wir die gewünschte Ausführung");
   });
 
   it("Kategorie ohne Produkt oder Komplettpaket: keine Empfehlungsform", () => {
@@ -587,10 +592,30 @@ describe("buildDraft: genau eine Position, Empfehlungsform mit Achszeilen", () =
 });
 
 describe("buildDraft: Rückfrage nach Auswahl", () => {
-  it("Motor und Auspuff ohne Fahrwerk/Räder: Kombination prüfen", () => {
+  it("Motor und Auspuff ohne Fahrwerk/Räder: keine Rückfrage mehr (Rückmeldung 30.11.2026, ist bereits geprüft)", () => {
     const ctx = { ...m2Ctx(), categories: ["motor", "auspuff"] as DraftContext["categories"], items: [STUFE_1, KOMPLETTANLAGE], estimatedTotal: 9440 };
     const { body } = buildDraft(ctx, "de");
-    expect(body).toContain("prüfen wir die gewünschte Kombination aus Software-Leistungssteigerung und Abgasanlage");
+    expect(body).not.toContain("prüfen wir die gewünschte Kombination");
     expect(body).not.toContain("adaptiven M-Fahrwerk");
+    // Zwei Positionen: Summe der Einzelpreise, noch kein Sonderpreis.
+    expect(body).toContain("Summe der Einzelpreise: CHF 9'440, inklusive Montage und MFK-Papieren.");
+    expect(body).not.toContain("Sonderpreis");
+  });
+});
+
+describe("buildDraft: nur Teile, ohne Einbau (Rückmeldung dÄHLer 30.11.2026)", () => {
+  it("Teilepreis zum Ausfüllen statt MFK-Angebot, kein Terminsatz", () => {
+    const { body } = buildDraft({ ...m2Ctx(), partsOnly: true }, "de");
+    expect(body).toContain(
+      "Sie möchten die Teile ohne Einbau beziehen. Die genannten Preise verstehen sich inklusive Einbau, Ihr Preis für die Teile ohne Einbau: CHF [Teilepreis eintragen]",
+    );
+    expect(body).not.toContain(MFK_DE);
+    expect(body).not.toContain(TIMING_DE);
+  });
+
+  it("offene Platzhalter werden erkannt", () => {
+    expect(unfilledDraftPlaceholder(buildDraft(m2Ctx(), "de").body)).toBe("[Sonderpreis eintragen]");
+    expect(unfilledDraftPlaceholder(buildDraft({ ...m2Ctx(), partsOnly: true }, "en").body)).toBe("[enter special price]");
+    expect(unfilledDraftPlaceholder("Ihr Sonderpreis für das Paket: CHF 10'500")).toBeNull();
   });
 });

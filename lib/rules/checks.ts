@@ -14,6 +14,7 @@ import { gearboxFor } from "@/lib/catalog/gearbox";
 import { admin } from "@/lib/i18n/admin";
 import { vehicleAmbiguousAlternatives, vehicleLineIsAmbiguous, vehicleLineOptions } from "@/lib/catalog/vehicle-label";
 import type { BodyStyle, Character, Drive, FlowCategory, InquiryGearbox, PriceStatus, Timing } from "@/lib/db/rows";
+import { isPackage } from "@/lib/catalog/package";
 
 /**
  * Ein vom Kunden gewähltes Produkt, wie es die Prüfregeln brauchen. Bewusst
@@ -88,6 +89,8 @@ export interface CheckInquiry {
   bodyStyle?: BodyStyle | null;
   /** Antrieb aus dem Fahrzeug-Schritt, null wenn nicht gefragt. */
   drive?: Drive | null;
+  /** Rückmeldung dÄHLer 30.11.2026: mit Einbau oder nur Teile, fehlt = mit Einbau. */
+  fitting?: "with_fitting" | "parts_only";
 }
 
 export interface CheckContext {
@@ -267,6 +270,16 @@ export const CHECK_RULES: Array<{
   {
     id: "komplettpaket_gewuenscht",
     when: (ctx) => ctx.inquiry.consulting === true,
+  },
+  {
+    // Rückmeldung dÄHLer 30.11.2026: ab drei Positionen gibt es einen
+    // Sonderpreis, der Antwortentwurf enthält dafür einen Platzhalter.
+    id: "sonderpreis_eintragen",
+    when: (ctx) => isPackage(ctx.products.map((p) => p.priceStatus === "priced")),
+  },
+  {
+    id: "nur_teile",
+    when: (ctx) => ctx.inquiry.fitting === "parts_only" && ctx.products.length > 0,
   },
   {
     // Rückmeldung erster Klicktest (CLAUDE.md Abschnitt "AUFGABE", Punkt 3):

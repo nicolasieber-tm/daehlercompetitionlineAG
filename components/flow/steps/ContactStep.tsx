@@ -8,7 +8,7 @@ import { Chip, Field, Question, StepLabel } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import type { CatalogFamily, CatalogModel } from "@/lib/catalog/queries";
 import type { Salutation } from "@/lib/mail/anrede";
-import type { Channel, FlowCategory, Timing } from "@/lib/db/rows";
+import type { Channel, Fitting, FlowCategory, Timing } from "@/lib/db/rows";
 import type { ContactFields, FlowAction, FlowState } from "../state";
 import { vehicleDisplayName } from "../vehicleLabel";
 
@@ -129,6 +129,27 @@ export function ContactStep({
           </Chip>
         ))}
       </div>
+
+      {/* Rückmeldung dÄHLer 30.11.2026: mit Einbau oder nur die Teile. */}
+      <div className="mt-6 mb-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-red-bright">
+        {t.steps.timing.fittingLabel}
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t.steps.timing.fittingLabel}>
+        {t.steps.timing.fittingOptions.map((option) => (
+          <Chip
+            key={option.id}
+            active={state.fitting === option.id}
+            onClick={() => dispatch({ type: "SET_FITTING", fitting: option.id as Fitting })}
+          >
+            {option.label}
+          </Chip>
+        ))}
+      </div>
+      {state.fitting === "parts_only" ? (
+        <p className="mt-3 text-[14px] text-text-soft" aria-live="polite">
+          {t.steps.timing.fittingPartsOnlyHint}
+        </p>
+      ) : null}
 
       <div className="mt-8 mb-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-red-bright">
         {t.steps.contact.label}

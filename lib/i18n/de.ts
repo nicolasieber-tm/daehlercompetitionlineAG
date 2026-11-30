@@ -33,8 +33,9 @@ export const de = {
     next: "Weiter",
     submit: "Anfrage senden",
     soFar: "Bisher {price}",
-    // Ab zwei Positionen mit Preis (lib/catalog/package.ts).
-    soFarPackage: "Einzelpreise {price} · Paketangebot möglich",
+    // Ab zwei bzw. drei Positionen mit Preis (lib/catalog/package.ts).
+    soFarMultiple: "Einzelpreise {price}",
+    soFarPackage: "Einzelpreise {price} · Sonderpreis",
     stepOf: "Schritt {current} von {total}",
     toInternal: "So kommt es bei dÄHLer an",
     retry: "Erneut versuchen",
@@ -164,7 +165,7 @@ export const de = {
         "Ihr gewählter Endschalldämpfer wird ohne Endrohre geliefert. Wählen Sie oben passende Endrohre dazu, oder wir beraten Sie dazu.",
       loading: "Produkte werden geladen …",
       priceHintData:
-        "Richtpreise «ab» aus unserer Produkteliste für den {model}, inklusive Einbau, ohne MFK.",
+        "Richtpreise «ab» aus unserer Produkteliste für den {model}, inklusive Einbau und MFK-Papieren, ohne Vorführung.",
       priceHintGeneric: "Für dieses Fahrzeug nennen wir Ihnen die Preise persönlich.",
       // Rückmeldung Klicktest 22.09.2026: Varianten (eine davon, Kreis-
       // Indikator) und Ergänzungen (kombinierbar, Quadrat) stehen je Raster
@@ -308,6 +309,14 @@ export const de = {
         { id: "m3_6", label: "In 3 bis 6 Monaten" },
         { id: "flexible", label: "Flexibel" },
       ],
+      // Rückmeldung dÄHLer 30.11.2026: mit Einbau oder nur Teile.
+      fittingLabel: "Einbau",
+      fittingOptions: [
+        { id: "with_fitting", label: "Mit Einbau bei uns in Belp" },
+        { id: "parts_only", label: "Nur die Teile" },
+      ],
+      fittingPartsOnlyHint:
+        "Die angezeigten Preise verstehen sich inklusive Einbau. Den Preis für die Teile ohne Einbau nennen wir Ihnen im Angebot.",
     },
 
     contact: {
@@ -437,6 +446,7 @@ export const de = {
       vehicleLabel: "Fahrzeug",
       wishLabel: "Wunsch",
       timingLabel: "Termin",
+      fittingLabel: "Einbau",
       channelLabel: "Kontakt",
       // Erster Schritt der «nächsten Schritte» in der Mail: nicht «Bestätigung
       // ist unterwegs» (der Kunde liest sie gerade), sondern der Eingang.
@@ -477,6 +487,8 @@ export const de = {
     familie_ohne_preisliste: "Fahrzeug ohne Preisliste: Preise und Verfügbarkeit manuell ergänzen.",
     produkt_auf_anfrage: "Position mit Status «auf Anfrage» gewählt: Preis manuell bestätigen.",
     komplettpaket_gewuenscht: "Komplettpaket gewünscht: Vorschlag nach Charakter zusammenstellen.",
+    sonderpreis_eintragen: "Drei oder mehr Positionen: Sonderpreis im Antwortentwurf eintragen.",
+    nur_teile: "Kunde möchte nur die Teile ohne Einbau: Teilepreis im Antwortentwurf eintragen.",
     getriebe_unbekannt:
       "Getriebespezifische Position gewählt, Getriebe (Handschalter/Automat) aber nicht bekannt: vor der Bestätigung klären.",
     vmax_doppelt:
@@ -537,11 +549,22 @@ export const de = {
     // Rückmeldung dÄHLer 28.10.2026 (Beispielmail): die Preiszeile nennt nur
     // noch Fakten, die Rückfrage steht in den Mailtexten im Admin
     // (text_draft_question_*, lib/mail/texts.ts).
-    priceLine: "Richtpreis für das Gesamtpaket: {price}, inklusive Montage, exklusive MFK.",
-    priceLineOnRequest: "Den Richtpreis nennen wir Ihnen nach kurzer Prüfung, inklusive Montage, exklusive MFK.",
+    // Rückmeldung dÄHLer 30.11.2026: MFK-Papiere sind dabei, nur die
+    // Vorführung nicht (mfkOffer). Ab zwei Positionen «Summe der
+    // Einzelpreise», ab drei die Sonderpreis-Zeile zum Ausfüllen.
+    priceLine: "Richtpreis für das Gesamtpaket: {price}, inklusive Montage und MFK-Papieren.",
+    priceLineMultiple: "Summe der Einzelpreise: {price}, inklusive Montage und MFK-Papieren.",
+    priceLineOnRequest: "Den Richtpreis nennen wir Ihnen nach kurzer Prüfung, inklusive Montage und MFK-Papieren.",
+    // «Nur Teile» (Terminschritt): die Excel führt nur Preise inkl. Einbau,
+    // den Teilepreis setzt dÄHLer im Entwurf ein.
+    partsOnlyLine: "Sie möchten die Teile ohne Einbau beziehen. Die genannten Preise verstehen sich inklusive Einbau, Ihr Preis für die Teile ohne Einbau: CHF {placeholder}",
+    partsOnlyPlaceholder: "[Teilepreis eintragen]",
+    specialPriceLine: "Ihr Sonderpreis für das Paket: CHF {placeholder}",
+    specialPricePlaceholder: "[Sonderpreis eintragen]",
+    mfkOffer: "Die Vorführung und Eintragung bei der MFK übernehmen wir auf Wunsch gerne für Sie.",
     // Genau eine Position: Empfehlungsform statt Bereichsliste.
     recommendation: "Unsere Empfehlung: {name}",
-    recommendationPrice: "Preis: {price}, inklusive Montage, exklusive MFK",
+    recommendationPrice: "Preis: {price}, inklusive Montage und MFK-Papieren",
     recommendationPriceInPreparation: "Preis: in Vorbereitung",
     recommendationPriceOnRequest: "Preis: auf Anfrage",
     // Kein fest verdrahteter Text: Name kommt aus settings.signature_name,

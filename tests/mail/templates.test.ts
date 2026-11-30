@@ -35,6 +35,7 @@ function baseInquiry(overrides: Partial<Inquiry> = {}): Inquiry {
     estimated_total: 8360,
     family_id: "22222222-2222-2222-2222-222222222222",
     salutation: null,
+    fitting: "with_fitting",
     first_name: "Nadia",
     follow_up_answers: { motor: "beides", auspuff: "kraeftig" },
     gearbox: null,
@@ -626,7 +627,8 @@ describe("buildInbox: ZIEL-Zeile aus ps_to/nm_to (Prüfung Phase B, Punkt 2)", (
     // zwischen sonst identisch benannten Stufen. Sie erscheint deshalb hier
     // als zusätzliche Detailangabe in der Klammer.
     expect(result.text).toContain(
-      "• Motor: Stufe 1 (620 PS / 740 Nm, nicht die Leistungsangabe) (Excel: Stufe 1: (Basis 480 PS) 620PS / 740Nm)",
+      // Seit 30.11.2026 nach Bereich gruppiert (Tabelle, Textfassung eingerückt).
+      "Motor\n  • Stufe 1 (620 PS / 740 Nm, nicht die Leistungsangabe) (Excel: Stufe 1: (Basis 480 PS) 620PS / 740Nm)",
     );
   });
 
@@ -753,7 +755,8 @@ describe("Klicktest-Rückmeldung: Getriebe-Zeile und Positionsdarstellung", () =
     const result = buildConfirmation(ctx);
     expect(result.text).toMatch(/Motor\n  • Stufe 1 .+\n  • Sportluftfilter/);
     expect(result.text).not.toContain("Motor: ");
-    expect(result.html).toMatch(/<p[^>]*font-weight:bold[^>]*>Motor<\/p><ul[^>]*><li[^>]*>Stufe 1.*<\/li><li[^>]*>Sportluftfilter/);
+    // Tabelle: Bereich fett, je Position eine Zeile, Preis in eigener, rechtsbündiger Zelle.
+    expect(result.html).toMatch(/font-weight:bold[^>]*>Motor<\/td><\/tr><tr><td[^>]*><p[^>]*text-indent:-14px[^>]*>&bull;&nbsp;&nbsp;Stufe 1.*?<\/p><\/td><td[^>]*text-align:right[^>]*>CHF 4&#39;180<\/td><\/tr><tr><td[^>]*><p[^>]*>&bull;&nbsp;&nbsp;Sportluftfilter/);
   });
 
   // Kundenwunsch (CLAUDE.md Abschnitt "AUFGABE"): die Vorher/Nachher-Zeile
@@ -898,14 +901,12 @@ describe("beforeAfterTable in den Kundenmails", () => {
     expect(result.text).toMatch(/Power\n  Before: Standard\n  After · by dÄHLer: Advice/);
   });
 
-  it("inbox zeigt die Übersicht als kompakten Klartext-Block (Monospace), nach GESCHÄTZTES PAKET", () => {
+  // Rückmeldung dÄHLer 30.11.2026: in der internen Mail kein Vorher/Nachher mehr.
+  it("inbox zeigt kein Vorher/Nachher", () => {
     const result = buildInbox(ctx);
-    expect(result.html).toContain("<pre");
-    expect(result.text).toContain("VORHER / NACHHER");
-    const packageIdx = result.text.indexOf("GESCHÄTZTES PAKET");
-    const baIdx = result.text.indexOf("VORHER / NACHHER");
-    expect(packageIdx).toBeGreaterThan(-1);
-    expect(baIdx).toBeGreaterThan(packageIdx);
+    expect(result.html).not.toContain("<pre");
+    expect(result.text).not.toContain("VORHER / NACHHER");
+    expect(result.text).toContain("GESCHÄTZTES PAKET");
   });
 });
 
@@ -994,12 +995,29 @@ describe("confirmation nach Rückmeldung 26.11.2026", () => {
     expect(result.html).not.toContain(">Sound<");
   });
 
-  it("mehrere Positionen mit Preis: Summe der Einzelpreise, darunter Paket-Hinweis ohne Prozentangabe", () => {
+  // Rückmeldung dÄHLer 30.11.2026: ab zwei Positionen «Summe der
+  // Einzelpreise», der Sonderpreis-Hinweis erst ab drei.
+  it("zwei Positionen mit Preis: Summe der Einzelpreise, ohne Sonderpreis-Hinweis", () => {
     const result = buildConfirmation(makeContext({ locale: "de", items: itemsWithPrices, withModel: true }));
-    expect(result.text).toContain("Summe der Einzelpreise, unverbindlich: CHF 8'360\n\nBei mehreren Positionen prüfen wir gerne");
-    expect(result.text).toContain("unverbindliches Paketangebot mit Preisvorteil");
+    expect(result.text).toContain("Summe der Einzelpreise, unverbindlich: CHF 8'360");
+    expect(result.text).not.toContain("Sonderpreis");
     expect(result.text).not.toContain("Richtpreis, unverbindlich:");
+  });
+
+  it("drei Positionen mit Preis: Summe der Einzelpreise, darunter Sonderpreis-Hinweis ohne Prozentangabe", () => {
+    const three = [...itemsWithPrices, { ...itemsWithPrices[1], name: "Endrohre", price_total: 840 }];
+    const result = buildConfirmation({ ...makeContext({ locale: "de", items: three, withModel: true }), estimatedTotal: 9200 });
+    expect(result.text).toContain(
+      "Summe der Einzelpreise, unverbindlich: CHF 9'200\n\nAb drei Positionen erhalten Sie von uns einen Sonderpreis für das Paket",
+    );
     expect(result.text).not.toContain("%");
+  });
+
+  it("nur Teile: Zeile «Einbau» und Hinweis zum Teilepreis", () => {
+    const ctx = makeContext({ locale: "de", items: itemsWithPrices, withModel: true });
+    const result = buildConfirmation({ ...ctx, inquiry: { ...ctx.inquiry, fitting: "parts_only" } });
+    expect(result.text).toContain("Einbau: Nur die Teile");
+    expect(result.text).toContain("Den Preis für die Teile ohne Einbau nennen wir Ihnen im Angebot.");
   });
 
   it("Einzelposition: Richtpreis als normaler Text, ohne roten Balken, ohne «ab»", () => {
@@ -1017,9 +1035,11 @@ describe("confirmation nach Rückmeldung 26.11.2026", () => {
     expect(result.text).toContain("Richtpreis, unverbindlich: ab CHF 4'180");
   });
 
-  it("Header mit Logo statt «Competition Line · Belp»", () => {
+  // Seit 30.11.2026 ein Bild samt dunklem Hintergrund (Gmail-App kehrt
+  // Hintergrundfarben im Dunkelmodus um, Bilder nicht).
+  it("Header als Bild mit Logo und Hintergrund", () => {
     const result = buildConfirmation(makeContext({ locale: "de", items: single, withModel: true }));
-    expect(result.html).toContain("/img/daehler-logo-quality.png");
+    expect(result.html).toContain("/img/mail-header.png");
     expect(result.html).not.toContain("Competition Line &middot; Belp</div>");
   });
 });

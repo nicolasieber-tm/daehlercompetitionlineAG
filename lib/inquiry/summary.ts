@@ -190,6 +190,7 @@ export function buildSummaryText(ctx: MailInquiryContext): string {
     ...(withoutProducts.length > 0 ? [line(t.withoutProducts, withoutProducts.join(", "))] : []),
     ...(character ? [line(t.character, character)] : []),
     line(t.timing, timing),
+    line(t.fitting, optionLabel(de.steps.timing.fittingOptions, inquiry.fitting) ?? t.none),
     "",
     t.package,
     ...packageLines,

@@ -10,7 +10,7 @@ import { getDictionary, tf } from "@/lib/i18n/dictionaries";
 import { displayItemFields, isStageItem } from "@/lib/catalog/product-display";
 import { buildBeforeAfterRows } from "@/lib/catalog/before-after";
 import { categoriesWithoutItems } from "@/lib/draft/template";
-import { isPackage } from "@/lib/catalog/package";
+import { isMultiple, isPackage } from "@/lib/catalog/package";
 import { CONFIRMATION_BEFORE_AFTER_FULL_KEY, fillMailText, resolveMailTexts } from "../texts";
 import { capitalizeFirst, emphasisText } from "../emphasis";
 import { anredeText, modellLabel } from "../anrede";
@@ -22,7 +22,7 @@ import {
   categoryLabel,
   definitionList,
   estimateBox,
-  itemList,
+  itemTable,
   optionLabel,
   paragraph,
   renderMail,
@@ -142,7 +142,14 @@ export function buildConfirmation(ctx: MailInquiryContext): { subject: string; h
   const beforeAfterRows = fullBeforeAfter ? allBeforeAfterRows : allBeforeAfterRows.filter((row) => row.id === "leistung");
   const showBeforeAfter = (ctx.inquiry.categories.length > 0 || ctx.inquiry.consulting) && beforeAfterRows.length > 0;
   const pricedItems = ctx.items.filter((item) => item.price_status === "priced" && item.price_total != null);
-  const packageText = isPackage(pricedItems.map(() => true)) ? textParts.packageOffer : null;
+  const pricedFlags = pricedItems.map(() => true);
+  const totalParams = {
+    estimatedTotal: ctx.estimatedTotal,
+    estimatedFrom: pricedItems.some((item) => item.price_from === true),
+    hasOnRequest,
+    multiple: isMultiple(pricedFlags),
+    packageText: isPackage(pricedFlags) ? textParts.packageOffer : null,
+  };
 
   const blocks = [
     // Einleitung und Schluss pflegt der Kunde im Admin (lib/mail/texts.ts).
@@ -152,14 +159,19 @@ export function buildConfirmation(ctx: MailInquiryContext): { subject: string; h
       { label: dict.mail.confirmation.vehicleLabel, value: model },
       { label: dict.mail.confirmation.wishLabel, value: wish },
       { label: dict.mail.confirmation.timingLabel, value: timing ?? "" },
+      { label: dict.mail.confirmation.fittingLabel, value: optionLabel(dict.steps.timing.fittingOptions, ctx.inquiry.fitting) ?? "" },
       { label: dict.mail.confirmation.channelLabel, value: channel ?? "" },
     ]),
     ...(showBeforeAfter
       ? [sectionHeading(dict.mail.shared.beforeAfterTitle), beforeAfterTable(beforeAfterRows, ctx.locale)]
       : []),
-    ...(ctx.items.length > 0 || withoutProducts.length === 0
-      ? [itemList(customerItems(ctx.items, ctx.locale, ctx.translations), ctx.locale, { grouped: true })]
-      : []),
+    // Rückmeldung dÄHLer 30.11.2026: Positionen und Summe als Tabelle,
+    // Preise rechtsbündig untereinander.
+    ...(ctx.items.length > 0
+      ? [itemTable(customerItems(ctx.items, ctx.locale, ctx.translations), ctx.locale, totalParams)]
+      : withoutProducts.length === 0
+        ? [itemTable([], ctx.locale)]
+        : []),
     ...(withoutProducts.length > 0
       ? [
           paragraph(
@@ -169,13 +181,8 @@ export function buildConfirmation(ctx: MailInquiryContext): { subject: string; h
           ),
         ]
       : []),
-    estimateBox({
-      estimatedTotal: ctx.estimatedTotal,
-      estimatedFrom: pricedItems.some((item) => item.price_from === true),
-      hasOnRequest,
-      locale: ctx.locale,
-      packageText,
-    }),
+    ...(ctx.items.length === 0 ? [estimateBox({ ...totalParams, locale: ctx.locale })] : []),
+    ...(ctx.inquiry.fitting === "parts_only" && ctx.items.length > 0 ? [paragraph(dict.steps.timing.fittingPartsOnlyHint)] : []),
     ...paragraphs(textParts.closing),
   ];
 

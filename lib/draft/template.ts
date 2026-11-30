@@ -16,6 +16,7 @@ import { displayItemFields, isStandaloneVmaxProduct, stageShortTitle } from "@/l
 import type { TranslationMap } from "@/lib/translations/resolve";
 import { fillMailText, resolveMailTexts } from "@/lib/mail/texts";
 import { emphasisText } from "@/lib/mail/emphasis";
+import { isMultiple, isPackage } from "@/lib/catalog/package";
 import type { Character, FlowCategory, PriceStatus, Timing } from "@/lib/db/rows";
 
 export interface DraftItem {
@@ -86,6 +87,12 @@ export interface DraftContext {
   consulting: boolean;
   /** null im Schnellweg, siehe character oben; buildDraft() verwendet dann einen neutralen Satz (draft.timingUnknown). */
   timing: Timing | null;
+  /**
+   * Rückmeldung dÄHLer 30.11.2026: Kunde möchte nur die Teile, ohne Einbau
+   * (inquiries.fitting = parts_only). Dann statt Terminsatz und MFK-Angebot
+   * eine Zeile für den Teilepreis zum Ausfüllen. Fehlt = mit Einbau.
+   */
+  partsOnly?: boolean;
   /** family.has_pricelist: steuert den Kurzablauf (siehe CLAUDE.md "Modelle ohne Preisliste"). */
   hasPricelist: boolean;
   /** Gewählte Produkte mit bereits serverseitig geladenen Preisen (leer im Kurzablauf). */
@@ -245,6 +252,13 @@ export interface DraftParagraph {
   generated: boolean;
 }
 
+const DRAFT_PLACEHOLDERS = [de.draft.specialPricePlaceholder, de.draft.partsOnlyPlaceholder, en.draft.specialPricePlaceholder, en.draft.partsOnlyPlaceholder];
+
+/** Erster noch nicht ersetzter Platzhalter im Entwurf («[Sonderpreis eintragen]»), sonst null. Sperrt das Senden. */
+export function unfilledDraftPlaceholder(body: string): string | null {
+  return DRAFT_PLACEHOLDERS.find((p) => body.includes(p)) ?? null;
+}
+
 /** Antwortentwurf: Betreff und vollständiger Text, Absätze mit Leerzeile getrennt. */
 export function buildDraft(ctx: DraftContext, locale: Locale): { subject: string; body: string } {
   const { subject, paragraphs } = buildDraftParagraphs(ctx, locale);
@@ -334,11 +348,16 @@ export function buildDraftParagraphs(
 
   // Richtpreis mit Vorbehalt als reine Faktenzeile (nur im Mehrfall), danach
   // die Rückfrage aus den Mailtexten. Bei genau einer Position steht der
-  // Preis bereits in der Empfehlung.
-  const priceParagraph = singleItem
+  // Preis bereits in der Empfehlung. Rückmeldung dÄHLer 30.11.2026: ab zwei
+  // Positionen mit Preis «Summe der Einzelpreise», ab drei darunter die
+  // Sonderpreis-Zeile, die dÄHLer ausfüllt (lib/catalog/package.ts); danach
+  // das Angebot für Vorführung und Eintragung bei der MFK. Bei «Nur Teile»
+  // statt MFK-Angebot die Zeile für den Teilepreis.
+  const pricedFlags = ctx.items.map((i) => i.priceStatus === "priced" && i.priceTotal != null);
+  const sumLine = singleItem
     ? null
     : ctx.estimatedTotal != null
-      ? tf(d.priceLine, {
+      ? tf(isMultiple(pricedFlags) ? d.priceLineMultiple : d.priceLine, {
           price: chfPrice(
             ctx.estimatedTotal,
             locale,
@@ -346,11 +365,21 @@ export function buildDraftParagraphs(
           ),
         })
       : d.priceLineOnRequest;
+  const specialPriceLine =
+    !singleItem && isPackage(pricedFlags) ? tf(d.specialPriceLine, { placeholder: d.specialPricePlaceholder }) : null;
+  const priceParagraph = [sumLine, specialPriceLine].filter(Boolean).join("\n") || null;
+  const fittingParagraph =
+    ctx.items.length === 0
+      ? null
+      : ctx.partsOnly
+        ? tf(d.partsOnlyLine, { placeholder: d.partsOnlyPlaceholder })
+        : d.mfkOffer;
   const questionParagraph = fillMailText(texts[questionKey(ctx.categories)], vars);
 
   // Terminsatz: ein Text für alle Zeiträume (Wunsch dÄHLer 14.10.2026, die
   // bisherigen Zeitraum-Varianten waren zu konkret), im Admin anpassbar.
-  const timingParagraph = fillMailText(texts.text_draft_timing, vars);
+  // Bei «Nur Teile» kein Werkstatttermin.
+  const timingParagraph = ctx.partsOnly ? null : fillMailText(texts.text_draft_timing, vars);
 
   // Signatur: Name aus settings.signature_name, Firmenzeile aus
   // settings.mail_from_name plus optional company_address (companyLine()
@@ -372,6 +401,7 @@ export function buildDraftParagraphs(
       [itemsBlock, true],
       [performanceParagraph, true],
       [priceParagraph, true],
+      [fittingParagraph, true],
       [questionParagraph, false],
       [timingParagraph, false],
       [closingParagraph, false],

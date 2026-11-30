@@ -26,6 +26,7 @@ function baseInquiry(overrides: Partial<Inquiry> = {}): Inquiry {
     estimated_total: 4180,
     family_id: "22222222-2222-2222-2222-222222222222",
     salutation: null,
+    fitting: "with_fitting",
     first_name: "Nadia",
     follow_up_answers: {},
     gearbox: "manual",

@@ -14,6 +14,7 @@ export function FlowNav({
   total,
   totalFrom,
   totalIsPackage,
+  totalIsMultiple,
   onBack,
   onNext,
 }: {
@@ -26,12 +27,14 @@ export function FlowNav({
   totalFrom: boolean;
   /** Ab zwei Positionen mit Preis «Einzelpreise … · Paketangebot möglich» (lib/catalog/package.ts). */
   totalIsPackage: boolean;
+  /** Ab zwei Positionen mit Preis: «Einzelpreise» statt «Bisher». */
+  totalIsMultiple: boolean;
   onBack: () => void;
   onNext: () => void;
 }) {
   const { t, tf, locale } = useT();
   const totalText =
-    total != null ? tf(totalIsPackage ? t.nav.soFarPackage : t.nav.soFar, { price: chfPrice(total, locale, totalFrom) }) : null;
+    total != null ? tf(totalIsPackage ? t.nav.soFarPackage : totalIsMultiple ? t.nav.soFarMultiple : t.nav.soFar, { price: chfPrice(total, locale, totalFrom) }) : null;
 
   return (
     <div className="sticky bottom-0 z-10 mt-8 border-t border-line bg-bg-alt/95 px-1 py-3 backdrop-blur xs:static xs:bg-transparent xs:px-0 xs:py-5 xs:backdrop-blur-none">

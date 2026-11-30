@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import type { CatalogFamily, CategoryNote, ProductGroup, ProductTranslations } from "@/lib/catalog/queries";
 import { vehicleLineOptions } from "@/lib/catalog/vehicle-label";
-import { isPackage } from "@/lib/catalog/package";
+import { isMultiple, isPackage } from "@/lib/catalog/package";
 import { Hero } from "./Hero";
 import { FlowNav } from "./FlowNav";
 import { CarStep } from "./steps/CarStep";
@@ -201,6 +201,7 @@ export function Flow({
       consulting: state.consulting,
       selections: allSelectedProducts(state).map((p) => ({ productId: p.id })),
       timing: state.timing,
+      fitting: state.fitting,
       salutation: state.salutation,
       firstName: state.contact.firstName.trim(),
       lastName: state.contact.lastName.trim(),
@@ -348,9 +349,9 @@ export function Flow({
 
   const total = selectionTotal(state);
   const totalFrom = selectionTotalIsFrom(state);
-  const totalIsPackage = isPackage(
-    allSelectedProducts(state).map((p) => p.priceStatus === "priced" && p.priceTotal != null),
-  );
+  const pricedFlags = allSelectedProducts(state).map((p) => p.priceStatus === "priced" && p.priceTotal != null);
+  const totalIsPackage = isPackage(pricedFlags);
+  const totalIsMultiple = isMultiple(pricedFlags);
 
   return (
     <div className="min-h-screen bg-bg">
@@ -376,6 +377,7 @@ export function Flow({
                     total={total}
                     totalFrom={totalFrom}
                     totalIsPackage={totalIsPackage}
+                    totalIsMultiple={totalIsMultiple}
                     onBack={handleBack}
                     onNext={handleNext}
                   />

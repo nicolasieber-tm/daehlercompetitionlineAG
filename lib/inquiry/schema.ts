@@ -9,6 +9,7 @@ import { SALUTATION_VALUES } from "@/lib/mail/anrede";
 
 const CHARACTER_VALUES = ["dezent", "sportlich", "maximum"] as const;
 const TIMING_VALUES = ["asap", "m1_2", "m3_6", "flexible"] as const;
+const FITTING_VALUES = ["with_fitting", "parts_only"] as const;
 const CHANNEL_VALUES = ["phone", "email", "whatsapp"] as const;
 const LOCALE_VALUES = ["de", "en"] as const;
 // Rückmeldung erster Klicktest (CLAUDE.md Abschnitt "AUFGABE", Punkt 3):
@@ -114,6 +115,9 @@ export const InquiryPayloadObjectSchema = z.object({
   // dÄHLer, «zu viel des Guten»): optional, fehlend = null.
   character: z.enum(CHARACTER_VALUES).nullable().default(null),
   timing: z.enum(TIMING_VALUES),
+  // Rückmeldung dÄHLer 30.11.2026: mit Einbau oder nur Teile. Fehlt das
+  // Feld (Schnellweg, ältere Aufrufer), gilt «mit Einbau».
+  fitting: z.enum(FITTING_VALUES).optional().default("with_fitting"),
   // Maximallängen (Prüfung Phase B, Punkt 5): ohne Obergrenze könnte ein
   // manipulierter Request (der Client-Flow selbst begrenzt die Felder nicht)
   // beliebig lange Werte in Mails, Antwortentwurf und DB-Spalten schreiben.

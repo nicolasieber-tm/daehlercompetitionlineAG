@@ -1,9 +1,10 @@
 // Layout und Bausteine für HTML-Mails im dÄHLer-Brand-Look: dunkler Kopf
-// mit dem originalen dÄHLer-Schriftzug als Bild (Wunsch dÄHLer 26.11.2026,
-// public/img/daehler-logo-quality.png, Alt-Text "dÄHLer" für Clients mit
-// Bilder-Blocker). Der Inhalt darunter ist schlicht schwarz auf weiss, ohne
-// Farbakzente (ausser dem grünen PS-Zuwachs), graue Rahmen und Fusszeile (Wunsch dÄHLer 30.11.2026: antwortet
-// er aus Outlook, läuft der Verlauf wie normaler Mailverkehr weiter). Tabellen-Layout, Inline-CSS,
+// mit dem originalen dÄHLer-Schriftzug, seit 30.11.2026 als ein Bild samt
+// Hintergrund (public/img/mail-header.png, siehe layoutHtml()). Der Inhalt
+// darunter ist schlicht schwarz auf weiss, ohne Farbakzente (ausser dem
+// grünen PS-Zuwachs), graue Rahmen und Fusszeile (Wunsch dÄHLer 30.11.2026:
+// antwortet er aus Outlook, läuft der Verlauf wie normaler Mailverkehr
+// weiter). Tabellen-Layout, Inline-CSS,
 // max. 600px, mobil lesbar. Siehe CLAUDE.md (Brand: Rot #E21014, Dunkelgrau
 // #181D1E, Weiss) und docs/architektur.md, Abschnitt "Mail".
 //
@@ -311,13 +312,12 @@ export function stepsList(rows: DefinitionRow[]): MailBlock {
  * Zeilen, in der Text-Fassung eingerückt -, statt (wie itemLineText() für
  * den Antwortentwurf) zu einer Komma-Zeile zusammengefasst zu werden.
  */
-export function itemList(items: MailInquiryItem[], locale: Locale, opts?: { grouped?: boolean }): MailBlock {
+export function itemList(items: MailInquiryItem[], locale: Locale): MailBlock {
   const dict = getDictionary(locale);
   if (items.length === 0) {
     return paragraph(dict.draft.itemsFallback);
   }
   const rows = items.map((item) => itemLineParts(item, locale));
-  if (opts?.grouped) return groupedItemList(rows);
   const html =
     `<ul style="margin:0 0 16px;padding:0;list-style:none;">` +
     rows
@@ -349,38 +349,158 @@ export function itemList(items: MailInquiryItem[], locale: Locale, opts?: { grou
   return { html, text };
 }
 
+/** Preis einer Position ohne das führende Komma der Fliesstext-Zeile («CHF 4'180», «in Vorbereitung»). */
+function bareItemPrice(price: string): string {
+  return price.replace(/^,\s*/, "");
+}
+
+const TABLE_CELL = `font-family:${FONT};font-size:14px;line-height:1.45;color:${TEXT};vertical-align:top;`;
+const PRICE_CELL = `${TABLE_CELL}text-align:right;white-space:nowrap;padding:3px 0 3px 16px;`;
+
 /**
- * Positionen nach Bereich gruppiert (Bestätigungsmail, Rückmeldung dÄHLer
- * 30.11.2026: «Motor: Stufe 1» und «Motor: Sportluftfilter» untereinander
- * waren schlecht als einzelne Positionen erkennbar). Bereich als fette
- * Zeile, darunter je Position ein Aufzählungspunkt. Reihenfolge der
- * Bereiche wie die der Positionen.
+ * Eine Zeile mit hängendem Einzug: Aufzählungszeichen links, eine zweite
+ * Zeile beginnt unter dem Text statt am Zeilenanfang (Rückmeldung dÄHLer
+ * 30.11.2026). margin-left/text-indent auf <p> verstehen auch Outlook und
+ * die Gmail-App.
  */
-function groupedItemList(rows: ItemLineParts[]): MailBlock {
+function hangingLine(html: string): string {
+  return `<p style="margin:0 0 0 14px;text-indent:-14px;">&bull;&nbsp;&nbsp;${html}</p>`;
+}
+
+function headingRow(text: string, first: boolean): string {
+  return `<tr><td colspan="2" style="${TABLE_CELL}font-weight:bold;padding:${first ? 0 : 10}px 0 3px;">${escapeHtml(text)}</td></tr>`;
+}
+
+function priceRow(labelHtml: string, price: string): string {
+  return (
+    `<tr><td style="${TABLE_CELL}padding:3px 0;">${hangingLine(labelHtml)}</td>` +
+    `<td style="${PRICE_CELL}">${escapeHtml(price)}</td></tr>`
+  );
+}
+
+function tableHtml(rows: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 16px;">${rows}</table>`;
+}
+
+/**
+ * Positionen als Tabelle (Rückmeldung dÄHLer 30.11.2026, «Zahlen in
+ * tabellarischer Form»): nach Bereich gruppiert, Bereich als fette Zeile,
+ * je Position eine Zeile mit hängendem Einzug, Preise rechtsbündig
+ * untereinander. Mit `total` darunter die Summenzeile, ab drei Positionen
+ * mit Preis (`total.packageText`) der Sonderpreis-Hinweis. Bestätigungsmail
+ * und interne Anfrage-Mail.
+ */
+export function itemTable(
+  items: MailInquiryItem[],
+  locale: Locale,
+  total?: {
+    estimatedTotal: number | null;
+    estimatedFrom?: boolean;
+    hasOnRequest: boolean;
+    multiple: boolean;
+    packageText?: string | null;
+  },
+): MailBlock {
+  const dict = getDictionary(locale);
+  if (items.length === 0) return paragraph(dict.draft.itemsFallback);
   const groups = new Map<string, ItemLineParts[]>();
-  for (const r of rows) groups.set(r.category, [...(groups.get(r.category) ?? []), r]);
-  const itemHtml = (r: ItemLineParts) => {
-    const head = `${escapeHtml(r.name)}${escapeHtml(r.price)}`;
-    if (r.descriptionLines.length === 0) return head;
-    if (r.descriptionLines.length === 1) return `${escapeHtml(r.name)} (${escapeHtml(r.descriptionLines[0])})${escapeHtml(r.price)}`;
-    return `${head}<br>${r.descriptionLines.map((line) => escapeHtml(line)).join("<br>")}`;
+  for (const r of items.map((item) => itemLineParts(item, locale))) {
+    groups.set(r.category, [...(groups.get(r.category) ?? []), r]);
+  }
+  const label = (r: ItemLineParts) => {
+    const name = stripConsistsOf(r.name);
+    if (r.descriptionLines.length === 0) return escapeHtml(name);
+    if (r.descriptionLines.length === 1) return `${escapeHtml(name)} (${escapeHtml(r.descriptionLines[0])})`;
+    return `${escapeHtml(name)}<br>${r.descriptionLines.map((line) => escapeHtml(line)).join("<br>")}`;
   };
-  const itemText = (r: ItemLineParts) => {
-    if (r.descriptionLines.length === 0) return `  • ${r.name}${r.price}`;
-    if (r.descriptionLines.length === 1) return `  • ${r.name} (${r.descriptionLines[0]})${r.price}`;
-    return `  • ${r.name}${r.price}\n${r.descriptionLines.map((line) => `      ${line}`).join("\n")}`;
+  const labelText = (r: ItemLineParts) => {
+    const name = stripConsistsOf(r.name);
+    if (r.descriptionLines.length === 0) return name;
+    if (r.descriptionLines.length === 1) return `${name} (${r.descriptionLines[0]})`;
+    return `${name}\n${r.descriptionLines.map((line) => `     ${line}`).join("\n")}`;
   };
-  const html = [...groups]
-    .map(
-      ([category, list]) =>
-        `<p style="margin:0 0 4px;font-weight:bold;color:${TEXT};">${escapeHtml(category)}</p>` +
-        `<ul style="margin:0 0 14px;padding:0 0 0 20px;color:${TEXT};">` +
-        list.map((r) => `<li style="margin:0 0 4px;">${itemHtml(r)}</li>`).join("") +
-        `</ul>`,
-    )
+
+  let rows = [...groups]
+    .map(([category, list], gi) => headingRow(category, gi === 0) + list.map((r) => priceRow(label(r), bareItemPrice(r.price))).join(""))
     .join("");
-  const text = [...groups].map(([category, list]) => `${category}\n${list.map(itemText).join("\n")}`).join("\n\n");
-  return { html: `<div style="margin:0 0 16px;">${html}</div>`, text };
+  let text = [...groups]
+    .map(([category, list]) => `${category}\n${list.map((r) => `  • ${labelText(r)}${r.price}`).join("\n")}`)
+    .join("\n\n");
+
+  let after: MailBlock | null = null;
+  if (total) {
+    const pkg = dict.steps.done.package;
+    const totalLabel = total.multiple
+      ? total.hasOnRequest
+        ? pkg.totalSingleWithOnRequest
+        : pkg.totalSingle
+      : total.hasOnRequest
+        ? pkg.totalWithOnRequest
+        : pkg.total;
+    const value =
+      total.estimatedTotal != null ? chfPrice(total.estimatedTotal, locale, total.estimatedFrom === true) : pkg.onRequest;
+    rows +=
+      `<tr><td style="${TABLE_CELL}font-weight:bold;padding:8px 0 0;border-top:1px solid ${TEXT};">${escapeHtml(totalLabel)}</td>` +
+      `<td style="${PRICE_CELL}font-weight:bold;padding-top:8px;border-top:1px solid ${TEXT};">${escapeHtml(value)}</td></tr>`;
+    text += `\n\n${totalLabel}: ${value}`;
+    if (total.packageText) after = paragraph(total.packageText);
+  }
+  const html = `<div style="margin:0 0 16px;">${tableHtml(rows)}</div>`;
+  if (!after) return { html, text };
+  return { html: html + after.html, text: `${text}\n\n${after.text}` };
+}
+
+const DRAFT_BULLET = /^\s*[-•–]\s+/;
+const DRAFT_PRICE = /,\s*((?:ab |from )?CHF\s?[\d'’.,]+(?:\.–|\.-)?|in Vorbereitung|auf Anfrage|in preparation|on request)\s*$/i;
+
+/**
+ * Text des Antwortentwurfs als Mail-Bausteine (Antwortmail, Entwurf in der
+ * internen Anfrage-Mail). Absätze mit Aufzählung («Motor» / «- Stufe 1 …,
+ * CHF 4'180») werden zur Tabelle wie itemTable(): Überschrift fett,
+ * Aufzählungspunkt mit hängendem Einzug, ein Preis am Zeilenende in eine
+ * eigene, rechtsbündige Spalte (Rückmeldung dÄHLer 30.11.2026). Alles
+ * andere bleibt Absatz wie bisher. Die Textfassung bleibt der Entwurf
+ * selbst, so wie er im Admin steht.
+ */
+export function draftBlocks(body: string): MailBlock[] {
+  return body
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const lines = p.split("\n");
+      if (!lines.some((line) => DRAFT_BULLET.test(line))) return paragraph(p);
+      // Zeilen ohne Aufzählungszeichen: eingerückt (Achszeilen eines
+      // Radsatzes) gehören zur Position darüber, sonst Bereichsüberschrift.
+      const entries: { kind: "heading" | "item"; label: string[]; price: string | null }[] = [];
+      for (const line of lines) {
+        const last = entries[entries.length - 1];
+        if (DRAFT_BULLET.test(line)) {
+          const content = line.replace(DRAFT_BULLET, "");
+          const match = content.match(DRAFT_PRICE);
+          entries.push(
+            match && match.index !== undefined
+              ? { kind: "item", label: [content.slice(0, match.index)], price: match[1] }
+              : { kind: "item", label: [content], price: null },
+          );
+        } else if (/^\s+\S/.test(line) && last?.kind === "item") {
+          last.label.push(line.trim());
+        } else if (line.trim()) {
+          entries.push({ kind: "heading", label: [line.trim()], price: null });
+        }
+      }
+      const rows = entries
+        .map((e, i) => {
+          if (e.kind === "heading") return headingRow(e.label[0], i === 0);
+          const labelHtml = e.label.map((part) => escapeHtml(part)).join("<br>");
+          if (e.price === null) {
+            return `<tr><td colspan="2" style="${TABLE_CELL}padding:3px 0;">${hangingLine(labelHtml)}</td></tr>`;
+          }
+          return priceRow(labelHtml, e.price);
+        })
+        .join("");
+      return { html: tableHtml(rows), text: p };
+    });
 }
 
 /**
@@ -576,10 +696,12 @@ export function estimateBox(params: {
   hasOnRequest: boolean;
   locale: Locale;
   packageText?: string | null;
+  /** Ab zwei Positionen mit Preis: «Summe der Einzelpreise» (lib/catalog/package.ts). */
+  multiple?: boolean;
 }): MailBlock {
   const dict = getDictionary(params.locale);
   const pkg = dict.steps.done.package;
-  const label = params.packageText
+  const label = params.multiple || params.packageText
     ? params.hasOnRequest
       ? pkg.totalSingleWithOnRequest
       : pkg.totalSingle
@@ -607,6 +729,16 @@ export function checklist(items: string[]): MailBlock {
     `</ul>`;
   const text = items.map((i) => `▸ ${i}`).join("\n");
   return { html, text };
+}
+
+/** Antwortentwurf als Blockzitat in der internen Anfrage-Mail, mit derselben Struktur wie in der Antwortmail (draftBlocks()). */
+export function draftQuote(body: string): MailBlock[] {
+  if (!body) return [];
+  const inner = draftBlocks(body);
+  const html = `<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid ${BORDER};background:${WHITE};color:${TEXT};">${inner
+    .map((b) => b.html)
+    .join("\n")}</blockquote>`;
+  return [{ html, text: quote(body).text }];
 }
 
 /** Blockzitat, z.B. Kundennachricht oder Antwortentwurf-Vorschau in der internen Mail. */
@@ -638,9 +770,9 @@ export function buttonLink(label: string, url: string): MailBlock {
 
 // --- Layout --------------------------------------------------------------
 
-function logoUrl(): string {
+function headerImageUrl(): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
-  return `${base}/img/daehler-logo-quality.png`;
+  return `${base}/img/mail-header.png`;
 }
 
 function layoutHtml(params: { title?: string; bodyHtml: string }): string {
@@ -654,9 +786,14 @@ function layoutHtml(params: { title?: string; bodyHtml: string }): string {
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WHITE};">` +
     `<tr><td align="center" style="padding:0 16px;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${WHITE};">` +
-    `<tr><td style="background:${BRAND_DARK};padding:26px 28px;">` +
-    // 442 x 108 px, auf halbe Breite für Retina-Schärfe.
-    `<img src="${escapeHtml(logoUrl())}" width="221" height="54" alt="dÄHLer" style="display:block;border:0;outline:none;width:221px;height:auto;max-width:100%;font-family:${FONT};font-size:22px;font-weight:bold;color:#ffffff;">` +
+    // Kopf als ein Bild, dunkler Hintergrund und Logo zusammen
+    // (public/img/mail-header.png, 1200 x 212 px für Retina, angezeigt mit
+    // 600 px): die Gmail-App im Dunkelmodus kehrt Hintergrundfarben um, aus
+    // dem dunklen Balken wurde ein heller (Rückmeldung dÄHLer 30.11.2026).
+    // Bilder kehrt sie nicht um. Die Hintergrundfarbe bleibt für Clients
+    // mit Bilder-Blocker, dort steht dann der Alt-Text.
+    `<tr><td style="background:${BRAND_DARK};padding:0;line-height:0;font-size:0;">` +
+    `<img src="${escapeHtml(headerImageUrl())}" width="600" alt="dÄHLer Competition Line AG" style="display:block;border:0;outline:none;width:100%;max-width:600px;height:auto;font-family:${FONT};font-size:18px;line-height:1.4;font-weight:bold;color:#ffffff;">` +
     `</td></tr>` +
     `<tr><td style="padding:28px;font-family:${FONT};color:${TEXT};font-size:15px;line-height:1.55;">` +
     heading +

@@ -105,6 +105,7 @@ function basePayload(overrides: Partial<InquiryPayload> = {}): InquiryPayload {
     followUpAnswers: { motor: "beides" },
     character: "sportlich",
     timing: "m1_2",
+    fitting: "with_fitting",
     salutation: null,
     firstName: "Max",
     lastName: `Testkunde-${randomUUID().slice(0, 8)}`,

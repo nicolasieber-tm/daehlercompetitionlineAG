@@ -9,7 +9,7 @@ import { BeforeAfter, PowerAfterValue, PowerBeforeValue, Summary } from "@/compo
 import { getInquiryByShareToken } from "@/lib/inquiry/share";
 import { getDictionary, isLocale, tf } from "@/lib/i18n/dictionaries";
 import { chfPrice } from "@/lib/i18n/format";
-import { isPackage } from "@/lib/catalog/package";
+import { isMultiple, isPackage } from "@/lib/catalog/package";
 import { getSettings } from "@/lib/mail/settings";
 import { fillMailText, resolveMailTexts } from "@/lib/mail/texts";
 import { buildBeforeAfterRows } from "@/lib/catalog/before-after";
@@ -39,9 +39,9 @@ export default async function SharedInquiryPage({
     inquiry.estimatedTotal != null
       ? chfPrice(inquiry.estimatedTotal, locale, pricedItems.some((i) => i.priceFrom))
       : t.steps.done.package.onRequest;
-  // Rückmeldung dÄHLer 26.11./27.11.2026: ab zwei Positionen mit Preis die
-  // Summe der Einzelpreise und darunter der Paket-Hinweis (Mailtext
-  // text_package_offer, lib/catalog/package.ts).
+  // Rückmeldung dÄHLer 26.11./27.11./30.11.2026: ab zwei Positionen mit
+  // Preis die Summe der Einzelpreise, ab drei darunter der Sonderpreis-
+  // Hinweis (Mailtext text_package_offer, lib/catalog/package.ts).
   const totalNote = isPackage(pricedItems.map(() => true))
     ? fillMailText(resolveMailTexts(locale, await getSettings()).text_package_offer, {
         vorname: inquiry.firstName ?? "",
@@ -49,7 +49,7 @@ export default async function SharedInquiryPage({
       })
     : null;
   const pkgDict = t.steps.done.package;
-  const totalLabel = totalNote
+  const totalLabel = isMultiple(pricedItems.map(() => true))
     ? unpriced
       ? pkgDict.totalSingleWithOnRequest
       : pkgDict.totalSingle

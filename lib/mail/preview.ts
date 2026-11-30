@@ -171,6 +171,7 @@ function baseInquiry(s: Scenario, locale: Locale, total: number): Inquiry {
     estimated_total: total,
     family_id: null,
     salutation: s.salutation,
+    fitting: "with_fitting",
     first_name: s.firstName,
     follow_up_answers: s.followUpAnswers,
     gearbox: null,
