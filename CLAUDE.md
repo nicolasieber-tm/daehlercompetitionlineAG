@@ -84,6 +84,10 @@ Bei Absenden: Anfrage speichern, Bestätigungsmail an Kunden, Anfrage-Mail an in
 
 Bestätigungsmail (Entscheid 26.11.2026): Kopf mit dem Original-Schriftzug (Bild), Einleitung, Schwerpunktsatz, Fahrzeug/Wunsch/Termin/Kontakt, Vorher/Nachher nur mit der Leistungszeile (Schalter im Admin für die volle Tabelle), Positionen als Liste, Richtpreis bzw. Summe der Einzelpreise mit Paket-Hinweis als normaler Text ohne Box, danach direkt der Schluss. Kein Link «Paket ansehen», keine «nächsten Schritte».
 
+Mail-Look (Entscheid 30.11.2026, gilt für alle Kundenmails): Kopf mit dunklem Balken und Logo bleibt, der Inhalt ist schwarz auf weiss, ohne farbige Boxen, Akzente oder grauen Rahmen, einzige Farbe ist der grüne PS-Zuwachs. Keine Fusszeile und keine Fussnote unter dem Schlussgruss, damit der Verlauf stimmt, wenn dÄHLer aus Outlook antwortet.
+
+Produktkacheln im Flow (Entscheid 30.11.2026): Titel in der Schreibweise der Excel, Fliesstext-Schrift, keine Versalien.
+
 ## Prüfhinweise (regelbasiert, erweiterbar)
 
 - Motor und Auspuff gewählt: Kompatibilität Abgasanlage und Motorsoftware

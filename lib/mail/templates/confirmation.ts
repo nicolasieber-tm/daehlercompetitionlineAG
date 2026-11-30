@@ -158,7 +158,7 @@ export function buildConfirmation(ctx: MailInquiryContext): { subject: string; h
       ? [sectionHeading(dict.mail.shared.beforeAfterTitle), beforeAfterTable(beforeAfterRows, ctx.locale)]
       : []),
     ...(ctx.items.length > 0 || withoutProducts.length === 0
-      ? [itemList(customerItems(ctx.items, ctx.locale, ctx.translations), ctx.locale)]
+      ? [itemList(customerItems(ctx.items, ctx.locale, ctx.translations), ctx.locale, { grouped: true })]
       : []),
     ...(withoutProducts.length > 0
       ? [

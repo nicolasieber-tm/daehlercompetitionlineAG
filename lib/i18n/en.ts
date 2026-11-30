@@ -94,7 +94,6 @@ export const en: Dictionary = {
         rwd: "Rear-wheel drive",
         xdrive: "xDrive",
       },
-      photoHint: "Prices on file",
       photoFallback: "Photo coming soon",
       carShotCaption: "{model} by dÄHLer",
       fuelGroups: {

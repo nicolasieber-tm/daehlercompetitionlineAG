@@ -116,7 +116,10 @@ export function Tile({
           className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-red-bright shadow-[0_0_0_3px_var(--color-red-soft)]"
         />
       ) : null}
-      <span className="break-words [overflow-wrap:anywhere] pr-5 font-display text-xl font-semibold uppercase leading-none tracking-[0.02em]">
+      {/* Rückmeldung dÄHLer 30.11.2026: Produktnamen aus der Excel in ihrer
+          Schreibweise, Fliesstext-Schrift statt Versalien in der Display-
+          Schrift. Umbruch zwischen Wörtern, ohne automatische Silbentrennung. */}
+      <span className="break-words pr-5 text-base font-semibold leading-snug">
         {title}
       </span>
       {subtitle ? (

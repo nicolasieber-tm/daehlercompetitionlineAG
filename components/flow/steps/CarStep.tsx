@@ -208,7 +208,9 @@ export function CarStep({
             key={family.id}
             title={family.name}
             imageUrl={family.photoUrl ?? undefined}
-            badge={family.hasPricelist ? t.steps.car.photoHint : undefined}
+            // Ohne Foto nur der Name (grüner Hinweis «Preise hinterlegt» seit
+            // 30.11.2026 entfernt), vertikal zentriert statt oben in der Kachel.
+            className={family.photoUrl ? undefined : "justify-center"}
             selected={state.familyId === family.id}
             onClick={() => {
               if (state.familyId === family.id || !confirmSelectionReset()) return;

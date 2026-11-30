@@ -243,7 +243,7 @@ export function previewConfirmation(
   const own = new Set(
     [parts.intro, parts.lead, parts.closing, parts.packageOffer].flatMap((block) => block.split(/\n{2,}/).map((p) => p.trim())),
   );
-  // Kopf (Firmenname, Betreff) und Fusszeile der Klartext-Mail weglassen, die Vorschau zeigt den Betreff separat.
+  // Kopf (Firmenname, Betreff) der Klartext-Mail weglassen, die Vorschau zeigt den Betreff separat. Eine Fusszeile «--» hat die Mail seit 30.11.2026 nicht mehr, end bleibt dann -1.
   const all = text.split(/\n{2,}/).map((p) => p.trim());
   const start = all.indexOf(subject) + 1;
   const end = all.findIndex((p) => p.startsWith("--"));
