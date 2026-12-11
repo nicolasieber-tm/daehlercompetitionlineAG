@@ -22,6 +22,37 @@ function requireEnv(name: string): string {
   return value;
 }
 
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * Sicherheitsprüfung (11.12.2026): in production zusätzlich
+ * - BETTER_AUTH_SECRET mit mindestens 32 Zeichen (better-auth selbst warnt bei
+ *   kürzeren Secrets nur im Log, siehe node_modules/better-auth/dist/context/
+ *   create-context.mjs; docs/deploy-railway.md erzeugt es mit
+ *   `openssl rand -hex 32`, also 64 Zeichen),
+ * - BETTER_AUTH_URL gesetzt: ohne sie leitet better-auth Basis-URL und
+ *   trustedOrigins aus dem eingehenden Request ab, die Origin-Prüfung hätte
+ *   dann keinen festen Bezugspunkt mehr.
+ * Lokal und in Tests bleibt beides optional bzw. nur gewarnt.
+ */
+function resolveAuthEnv(): { secret: string; baseURL: string | undefined } {
+  const secret = requireEnv("BETTER_AUTH_SECRET");
+  const baseURL = process.env.BETTER_AUTH_URL || undefined;
+  if (process.env.NODE_ENV === "production") {
+    if (secret.length < MIN_SECRET_LENGTH) {
+      throw new Error(
+        `lib/auth/server.ts: BETTER_AUTH_SECRET ist zu kurz (mindestens ${MIN_SECRET_LENGTH} Zeichen, z. B. openssl rand -hex 32). Siehe docs/deploy-railway.md.`,
+      );
+    }
+    if (!baseURL) {
+      throw new Error("lib/auth/server.ts: BETTER_AUTH_URL ist in production Pflicht (die öffentliche App-URL). Siehe docs/deploy-railway.md.");
+    }
+  }
+  return { secret, baseURL };
+}
+
+const authEnv = resolveAuthEnv();
+
 // globalThis-Guard wie lib/db/client.ts: verhindert einen weiteren Pool pro
 // Hot-Reload im Next.js-Dev-Server.
 declare global {
@@ -63,9 +94,9 @@ function blockPublicSignUp() {
 
 export const auth = betterAuth({
   database: authPool,
-  secret: requireEnv("BETTER_AUTH_SECRET"),
-  baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : undefined,
+  secret: authEnv.secret,
+  baseURL: authEnv.baseURL,
+  trustedOrigins: authEnv.baseURL ? [authEnv.baseURL] : undefined,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,

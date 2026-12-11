@@ -216,7 +216,8 @@ selbst).
   `admin@trendingmedia.ch` über `auth.api.signUpEmail()` an, idempotent (überspringt
   bestehende E-Mail-Adressen). Passwörter aus `ADMIN_DAEHLER_PASSWORD`/
   `ADMIN_TRENDINGMEDIA_PASSWORD`, lokaler Fallback (`daehler-admin-2026!`) nur wenn
-  `NODE_ENV !== "production"`.
+  `NODE_ENV !== "production"` und `DATABASE_URL` auf localhost/127.0.0.1/::1 zeigt
+  (sonst bricht das Skript ab, auch bei `railway run`).
 
 ## Aktueller Stand (Details)
 

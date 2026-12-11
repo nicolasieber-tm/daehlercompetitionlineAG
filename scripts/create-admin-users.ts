@@ -14,11 +14,28 @@ export {}; // macht die Datei zu einem Modul (isolierter Scope)
 
 // Lokaler Dev-Fallback nur, damit das Skript ohne weiteres Setup gegen den
 // lokalen Stack läuft (siehe docs/db.md). Für die Cloud-/Railway-Instanz
-// zwingend per Umgebungsvariable überschreiben, siehe .env.example. Nur in
-// NODE_ENV !== "production" aktiv, damit ein produktiver Lauf ohne gesetzte
-// Passwort-Variable klar fehlschlägt, statt still ein bekanntes Passwort zu
-// vergeben.
+// zwingend per Umgebungsvariable überschreiben, siehe .env.example.
+//
+// Sicherheitsprüfung (11.12.2026): früher hing die Sperre allein an
+// NODE_ENV !== "production". `railway run npm run db:admins` läuft aber lokal
+// mit den Railway-Variablen, NODE_ENV ist dort nicht zwingend gesetzt - mit
+// vergessener ADMIN_*_PASSWORD-Variable hätte das Skript die Produktions-
+// Konten mit diesem im Repo stehenden Passwort angelegt. Der Fallback gilt
+// deshalb nur noch, wenn DATABASE_URL auf eine lokale Datenbank zeigt UND
+// NODE_ENV nicht "production" ist (siehe isLocalDatabaseUrl()).
 const LOCAL_DEV_PASSWORD_FALLBACK = "daehler-admin-2026!";
+
+const LOCAL_DB_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+/** true nur, wenn DATABASE_URL eindeutig auf eine Datenbank auf diesem Rechner zeigt. */
+function isLocalDatabaseUrl(databaseUrl: string | undefined): boolean {
+  if (!databaseUrl) return false;
+  try {
+    return LOCAL_DB_HOSTS.has(new URL(databaseUrl).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 interface AdminAccount {
   email: string;
@@ -79,9 +96,11 @@ async function main() {
       }
 
       const envPassword = process.env[account.passwordEnvVar];
-      if (!envPassword && process.env.NODE_ENV === "production") {
+      const fallbackAllowed =
+        process.env.NODE_ENV !== "production" && isLocalDatabaseUrl(process.env.DATABASE_URL);
+      if (!envPassword && !fallbackAllowed) {
         console.error(
-          `Fehler: ${account.passwordEnvVar} ist nicht gesetzt (Fallback-Passwort ist in production nicht erlaubt).`,
+          `Fehler: ${account.passwordEnvVar} ist nicht gesetzt (Fallback-Passwort ist nur gegen eine lokale Datenbank erlaubt, nie in production).`,
         );
         failed = true;
         continue;
