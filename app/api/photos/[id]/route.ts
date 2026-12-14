@@ -42,6 +42,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     headers: {
       "Content-Type": photo.content_type,
       "Content-Length": String(photo.bytes.length),
+      // Nie als etwas anderes als ein Bild interpretieren (Befund upload-1).
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
       ETag: etag,
       "Cache-Control": "public, max-age=31536000, immutable",
     },

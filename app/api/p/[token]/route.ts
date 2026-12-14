@@ -24,7 +24,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
     );
   } catch (err) {
-    console.error(`GET /api/p/${token} fehlgeschlagen.`, err);
+    // Token nicht loggen (er ist der Zugriffsschlüssel zur Anfrage).
+    console.error("GET /api/p/[token] fehlgeschlagen.", err);
     return NextResponse.json({ ok: false, error: "Anfrage konnte nicht geladen werden." }, { status: 500 });
   }
 }

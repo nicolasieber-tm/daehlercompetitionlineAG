@@ -46,7 +46,16 @@ const selectionSchema = z.object({
  * nur per Schlüssel nach, ein unbekannter oder fehlender Schlüssel ist dort
  * unproblematisch (schlicht kein Treffer).
  */
-const followUpAnswersSchema = z.record(z.string(), z.string());
+const followUpAnswersSchema = z
+  .record(z.string().max(40), z.string().max(80))
+  // Obergrenze gegen aufgeblähte Payloads (Befund input-1): es gibt
+  // höchstens eine Folgefrage pro Kategorie.
+  .refine((v) => Object.keys(v).length <= 10, { message: "Zu viele Folgeantworten." });
+
+// Einzeilige Felder ohne Zeilenumbrüche (Befund mail-2: Namen landen im
+// Betreff der Anfrage-Mail an dÄHLer).
+const SINGLE_LINE = /^[^\r\n]*$/;
+const singleLineMessage = "Bitte ohne Zeilenumbruch eingeben.";
 
 /**
  * Objekt-Teil des Kundenflow-Payloads, VOR den beiden `.refine()`
@@ -128,8 +137,8 @@ export const InquiryPayloadObjectSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => v ?? null),
-  firstName: z.string().trim().min(1, "Vorname ist ein Pflichtfeld.").max(80),
-  lastName: z.string().trim().min(1, "Name ist ein Pflichtfeld.").max(80),
+  firstName: z.string().trim().min(1, "Vorname ist ein Pflichtfeld.").max(80).regex(SINGLE_LINE, singleLineMessage),
+  lastName: z.string().trim().min(1, "Name ist ein Pflichtfeld.").max(80).regex(SINGLE_LINE, singleLineMessage),
   // Rückmeldung zweiter Klicktest (CLAUDE.md Abschnitt "AUFGABE", Punkt 2):
   // Ort ist kein Pflichtfeld mehr (die Vorschau, docs/vorschau.html
   // viewContact()/canNext(), verlangt ihn nie) - leerer String zählt wie
@@ -141,6 +150,7 @@ export const InquiryPayloadObjectSchema = z.object({
     .string()
     .trim()
     .max(80)
+    .regex(SINGLE_LINE, singleLineMessage)
     .optional()
     .default("")
     .transform((v) => (v.length > 0 ? v : null)),
@@ -154,6 +164,7 @@ export const InquiryPayloadObjectSchema = z.object({
     .string()
     .trim()
     .max(40)
+    .regex(SINGLE_LINE, singleLineMessage)
     .optional()
     .default("")
     .transform((v) => (v.length > 0 ? v : null)),

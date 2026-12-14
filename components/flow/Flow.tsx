@@ -105,6 +105,7 @@ export function Flow({
   // (gemessen: scrollY unverändert, Rahmen-Oberkante 875px über dem
   // Viewport auf iPhone-Breite). Darum nach dem Laden nochmals scrollen.
   const stageRef = useRef<HTMLDivElement>(null);
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const previousStepRef = useRef(state.currentStep);
   const previousProductsStatusRef = useRef(state.productsStatus);
   useEffect(() => {
@@ -211,6 +212,8 @@ export function Flow({
       channel: state.channel,
       message: state.message,
       privacyAccepted: state.privacyAccepted,
+      // Honeypot (lib/inquiry/abuse.ts): bleibt bei Menschen leer.
+      website: honeypotRef.current?.value ?? "",
     };
     try {
       const res = await fetch("/api/inquiries", {
@@ -332,6 +335,7 @@ export function Flow({
         state={state}
         dispatch={dispatch}
         emptyCategories={categoriesWithoutProducts}
+        honeypotRef={honeypotRef}
       />
     );
   } else if (state.currentStep === "done" && state.result) {

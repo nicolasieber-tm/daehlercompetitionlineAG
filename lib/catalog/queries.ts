@@ -74,10 +74,6 @@ export interface CatalogProduct {
   category: FlowCategory;
   sourceCategory: string;
   groupLabel: string | null;
-  articleNo: string | null;
-  priceParts: number | null;
-  priceInstall: number | null;
-  priceApproval: number | null;
   priceTotal: number | null;
   priceStatus: PriceStatus;
   priceNote: string | null;
@@ -436,6 +432,10 @@ interface ProductRow {
   sort: number;
 }
 
+// Öffentliche Projektion (Sicherheitsprüfung 11.12.2026, Befund pub-1):
+// Artikelnummer und Teile-/Montage-/Gutachtenpreis bleiben intern, der Flow
+// zeigt nur den Gesamtpreis. Den Teilepreis für «Nur die Teile» nennt
+// dÄHLer im Antwortentwurf selbst.
 function mapProduct(p: ProductRow): CatalogProduct {
   return {
     id: p.id,
@@ -444,10 +444,6 @@ function mapProduct(p: ProductRow): CatalogProduct {
     category: p.category as FlowCategory,
     sourceCategory: p.source_category ?? "",
     groupLabel: p.group_label,
-    articleNo: p.article_no,
-    priceParts: p.price_parts,
-    priceInstall: p.price_install,
-    priceApproval: p.price_approval,
     priceTotal: p.price_total,
     priceStatus: p.price_status as PriceStatus,
     priceNote: p.price_note,

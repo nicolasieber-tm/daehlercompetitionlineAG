@@ -3,7 +3,7 @@
 // Schritt "Termin und Kontakt": Zeitraum-Chips, Kontaktfelder, Kanal-Chips,
 // Datenschutz-Checkbox, Inline-Validierung. Siehe docs/vorschau.html
 // viewContact() und CLAUDE.md Kundenflow Punkt 5.
-import type { Dispatch } from "react";
+import type { Dispatch, Ref } from "react";
 import { Chip, Field, Question, StepLabel } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import type { CatalogFamily, CatalogModel } from "@/lib/catalog/queries";
@@ -53,6 +53,7 @@ export function ContactStep({
   state,
   dispatch,
   emptyCategories = [],
+  honeypotRef,
 }: {
   family: CatalogFamily | null;
   model: CatalogModel | null;
@@ -60,6 +61,8 @@ export function ContactStep({
   dispatch: Dispatch<FlowAction>;
   /** Gewählte Kategorien ohne Produkt (Flow.tsx), Kontrollhinweis vor dem Absenden. */
   emptyCategories?: FlowCategory[];
+  /** Honeypot-Feld gegen Bots (lib/inquiry/abuse.ts), für Menschen unsichtbar. */
+  honeypotRef?: Ref<HTMLInputElement>;
 }) {
   const { t, tf } = useT();
 
@@ -201,6 +204,15 @@ export function ContactStep({
             onChange: (e) => dispatch({ type: "SET_MESSAGE", message: e.target.value }),
           }}
         />
+      </div>
+
+      {/* Honeypot (lib/inquiry/abuse.ts): ausserhalb des sichtbaren Bereichs,
+          nicht fokussierbar, für Screenreader verborgen. Bleibt bei Menschen leer. */}
+      <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input ref={honeypotRef} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
       </div>
 
       <div className="mt-6 flex flex-col gap-1.5">
