@@ -6,7 +6,7 @@
 // "claude-api" (vor dem Schreiben dieser Datei geladen).
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { getAnthropicClient, getAiModel } from "./client";
+import { getAnthropicClient, getAiModel, toolOnly } from "./client";
 import { getCatalogCompact, type CompactFamily } from "@/lib/catalog/queries";
 import { FLOW_CATEGORIES, type FlowCategory } from "@/lib/db/rows";
 
@@ -330,16 +330,18 @@ async function callRecordInquiry(
 ): Promise<{ input: unknown; usage: CallUsage }> {
   const response = await client.messages.create({
     model: getAiModel(),
-    max_tokens: 4096,
+    max_tokens: 16000,
     // Extraktion ist reine Klassifikation/Zuordnung gegen eine mitgelieferte
     // Liste, kein offenes Problem: niedriger Effort spart Zeit/Kosten, siehe
     // Skill claude-api ("chat, classification ... often don't [profit from
     // higher effort] and do well at low").
     thinking: { type: "adaptive" },
     output_config: { effort: "low" },
-    system: SYSTEM_PROMPT,
+    system: SYSTEM_PROMPT + toolOnly("record_inquiry"),
     tools: [RECORD_INQUIRY_TOOL],
-    tool_choice: { type: "tool", name: "record_inquiry" },
+    // Sonnet 5.5: erzwungenes tool_choice "tool" ergibt 400, daher "auto"
+    // plus Anweisung (TOOL_ONLY); fehlt der Aufruf, greift die Prüfung unten.
+    tool_choice: { type: "auto" },
     messages: [{ role: "user", content: userMessage }],
   });
 
@@ -366,12 +368,15 @@ async function callPickFamily(
 ): Promise<{ familySlug: string | null; confidence: number; usage: CallUsage }> {
   const response = await client.messages.create({
     model: getAiModel(),
-    max_tokens: 512,
+    // Mit tool_choice "auto" denkt das Modell vor dem Aufruf, das zählt mit.
+    max_tokens: 4096,
     thinking: { type: "adaptive" },
     output_config: { effort: "low" },
-    system: PICK_FAMILY_SYSTEM_PROMPT,
+    system: PICK_FAMILY_SYSTEM_PROMPT + toolOnly("pick_family"),
     tools: [PICK_FAMILY_TOOL],
-    tool_choice: { type: "tool", name: "pick_family" },
+    // Sonnet 5.5: erzwungenes tool_choice "tool" ergibt 400, daher "auto"
+    // plus Anweisung (TOOL_ONLY); fehlt der Aufruf, greift die Prüfung unten.
+    tool_choice: { type: "auto" },
     messages: [{ role: "user", content: userMessage }],
   });
 
@@ -541,7 +546,7 @@ export async function extractInquiry(rawText: string, locale?: "de" | "en"): Pro
 
   const usage: CallUsage[] = [];
   let catalogTokens = await countRequestTokens(client, {
-    system: SYSTEM_PROMPT,
+    system: SYSTEM_PROMPT + toolOnly("record_inquiry"),
     message: userMessage,
     tools: [RECORD_INQUIRY_TOOL],
   });
@@ -571,7 +576,7 @@ export async function extractInquiry(rawText: string, locale?: "de" | "en"): Pro
       : familyIndex;
     userMessage = buildUserMessage(narrowedCatalogText, rawText, locale);
     catalogTokens = await countRequestTokens(client, {
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + toolOnly("record_inquiry"),
       message: userMessage,
       tools: [RECORD_INQUIRY_TOOL],
     });

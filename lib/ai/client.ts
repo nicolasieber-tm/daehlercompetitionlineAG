@@ -11,15 +11,22 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 /**
- * Standardmodell für die Extraktion (Posten 3). CLAUDE.md/Aufgabenstellung
- * legen `claude-sonnet-5` als Standard fest (aktuelle Generation,
- * $2/$10 pro 1M Token, siehe Skill claude-api). Überschreibbar über
- * AI_MODEL, z. B. für einen Test mit einem anderen aktuellen Modell.
+ * Standardmodell für alle Anthropic-Aufrufe (Schnellweg, Übersetzungen,
+ * Entwurf-Glättung): `claude-sonnet-5-5` (Entscheid 11.12.2026, aktuelle
+ * Sonnet-Generation, $2/$10 pro 1M Token). Sonnet 5.5 lehnt erzwungene
+ * Tool-Aufrufe (tool_choice "tool"/"any") mit 400 ab, die Aufrufe nutzen
+ * deshalb tool_choice "auto" mit strict-Tools und ausdrücklicher Anweisung
+ * im Prompt. Überschreibbar über AI_MODEL.
  */
-export const DEFAULT_AI_MODEL = "claude-sonnet-5" as const;
+export const DEFAULT_AI_MODEL = "claude-sonnet-5-5" as const;
 
 export function getAiModel(): string {
   return process.env.AI_MODEL?.trim() || DEFAULT_AI_MODEL;
+}
+
+/** Anweisung für tool_choice "auto": ausschliesslich den einen Werkzeugaufruf liefern. */
+export function toolOnly(toolName: string): string {
+  return `\n\nAntworten Sie ausschliesslich mit genau einem Aufruf des Werkzeugs "${toolName}", ohne weiteren Text.`;
 }
 
 let client: Anthropic | null = null;

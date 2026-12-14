@@ -60,6 +60,8 @@ declare global {
 }
 
 function createAuthPool(): Pool {
+  // SSL: pg liest PGSSLMODE selbst aus der Umgebung und prüft dabei das
+  // Zertifikat, deshalb hier keine eigene ssl-Option (Befund db-1).
   return new Pool({ connectionString: requireEnv("DATABASE_URL") });
 }
 

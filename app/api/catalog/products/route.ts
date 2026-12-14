@@ -44,8 +44,10 @@ export async function GET(request: NextRequest) {
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=60" } },
     );
   } catch (err) {
+    // Interne Fehlertexte (DB) nicht an den Browser geben, nur loggen.
+    console.error("GET /api/catalog/products fehlgeschlagen.", err);
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Produkte konnten nicht geladen werden." },
+      { ok: false, error: "Produkte konnten nicht geladen werden." },
       { status: 500 },
     );
   }

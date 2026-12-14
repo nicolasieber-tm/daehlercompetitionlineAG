@@ -9,7 +9,7 @@
 // dÄHLer fallen lässt, wird verworfen und der Text bleibt "fehlend" (der
 // Flow zeigt dann den deutschen Text) - lieber deutsch als falsch.
 import type Anthropic from "@anthropic-ai/sdk";
-import { getAiModel, getAnthropicClient } from "@/lib/ai/client";
+import { getAiModel, getAnthropicClient, toolOnly } from "@/lib/ai/client";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import { glossaryPromptBlock } from "./glossary";
 
@@ -123,9 +123,10 @@ export async function translateBatch(sourceTexts: readonly string[], locale: Exc
   const response = await client.messages.create({
     model,
     max_tokens: 8000,
-    system: systemPrompt(locale),
+    system: systemPrompt(locale) + toolOnly(RECORD_TRANSLATIONS_TOOL.name),
     tools: [RECORD_TRANSLATIONS_TOOL],
-    tool_choice: { type: "tool", name: "record_translations" },
+    // Sonnet 5.5: erzwungenes tool_choice "tool" ergibt 400, daher "auto".
+    tool_choice: { type: "auto" },
     messages: [
       {
         role: "user",

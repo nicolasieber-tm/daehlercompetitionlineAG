@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { createInquiry, InvalidSelectionError } from "@/lib/inquiry/create";
 import { InquiryPayloadSchema } from "@/lib/inquiry/schema";
 import { clientIp } from "@/lib/http/client-ip";
+import { isHoneypotFilled, mayConfirmTo } from "@/lib/inquiry/abuse";
 
 // Einfaches Rate-Limit im Speicher: max. 10 Anfragen pro IP und 10 Minuten
 // (siehe Aufgabenstellung). Bewusst ohne DB/Redis: Railway (CLAUDE.md
@@ -54,6 +55,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Ungültiger Request-Body." }, { status: 400 });
   }
 
+  // Honeypot (lib/inquiry/abuse.ts): Bot bekommt einen scheinbaren Erfolg,
+  // es wird nichts gespeichert und keine Mail gesendet.
+  if (isHoneypotFilled(body)) {
+    console.warn(`POST /api/inquiries: Honeypot befüllt, Anfrage verworfen (IP ${ip}).`);
+    // Antwort im Format einer echten Anfrage, damit der Bot keinen Unterschied sieht.
+    return NextResponse.json({ ok: true, id: crypto.randomUUID(), number: "0000-0000", shareToken: "-", estimatedTotal: null });
+  }
+
   const parsed = InquiryPayloadSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -63,7 +72,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await createInquiry(parsed.data, { source: "web", sendCustomerMail: true });
+    const sendCustomerMail = await mayConfirmTo(parsed.data.email);
+    if (!sendCustomerMail) {
+      console.warn("POST /api/inquiries: Limit pro Empfängeradresse erreicht, keine Bestätigungsmail.");
+    }
+    const result = await createInquiry(parsed.data, { source: "web", sendCustomerMail });
     return NextResponse.json({
       ok: true,
       id: result.id,
