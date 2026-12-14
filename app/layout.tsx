@@ -35,8 +35,19 @@ const DESCRIPTION =
 // (app/opengraph-image.tsx), wenn der Link geteilt wird. Die Seite bleibt
 // für Suchmaschinen gesperrt (robots), Link-Vorschauen von WhatsApp & Co.
 // funktionieren trotzdem. metadataBase macht die Bild-URL absolut.
+// Robust gegen eine App-URL ohne Protokoll (z. B. "anfrage.daehler.com"):
+// new URL() würde sonst den Build abbrechen.
+function appBaseUrl(): URL {
+  const raw = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").trim();
+  try {
+    return new URL(/^https?:\/\//.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: appBaseUrl(),
   title: TITLE,
   description: DESCRIPTION,
   robots: { index: false, follow: false },
