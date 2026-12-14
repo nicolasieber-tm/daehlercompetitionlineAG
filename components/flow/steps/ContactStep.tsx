@@ -210,8 +210,19 @@ export function ContactStep({
           nicht fokussierbar, für Screenreader verborgen. Bleibt bei Menschen leer. */}
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
         <label>
-          Website
-          <input ref={honeypotRef} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+          Bitte leer lassen
+          <input
+            ref={honeypotRef}
+            type="text"
+            name="hp_check"
+            tabIndex={-1}
+            autoComplete="off"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
+            data-form-type="other"
+            defaultValue=""
+          />
         </label>
       </div>
 

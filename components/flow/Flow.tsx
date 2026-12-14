@@ -213,7 +213,7 @@ export function Flow({
       message: state.message,
       privacyAccepted: state.privacyAccepted,
       // Honeypot (lib/inquiry/abuse.ts): bleibt bei Menschen leer.
-      website: honeypotRef.current?.value ?? "",
+      hpCheck: honeypotRef.current?.value ?? "",
     };
     try {
       const res = await fetch("/api/inquiries", {

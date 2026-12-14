@@ -60,11 +60,9 @@ declare global {
 }
 
 function createAuthPool(): Pool {
-  // SSL wie lib/db/client.ts über PGSSLMODE (Befund db-1).
-  return new Pool({
-    connectionString: requireEnv("DATABASE_URL"),
-    ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : undefined,
-  });
+  // SSL: pg liest PGSSLMODE selbst aus der Umgebung und prüft dabei das
+  // Zertifikat, deshalb hier keine eigene ssl-Option (Befund db-1).
+  return new Pool({ connectionString: requireEnv("DATABASE_URL") });
 }
 
 const authPool = globalThis.__daehlerAuthPool ?? createAuthPool();

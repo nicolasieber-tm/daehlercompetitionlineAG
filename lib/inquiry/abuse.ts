@@ -12,7 +12,9 @@
 //    So geht keine echte Anfrage verloren.
 import { sql } from "@/lib/db/client";
 
-export const HONEYPOT_FIELD = "website";
+// Bewusst kein Name wie "website" oder "url": Browser-Autofill und
+// Passwortmanager befüllen solche Felder, dann ginge eine echte Anfrage verloren.
+export const HONEYPOT_FIELD = "hpCheck";
 export const MAX_CONFIRMATIONS_PER_DAY = 3;
 
 /** true, wenn der rohe Request-Body das Honeypot-Feld befüllt hat. */

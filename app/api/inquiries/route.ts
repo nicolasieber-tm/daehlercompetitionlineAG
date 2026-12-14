@@ -59,7 +59,8 @@ export async function POST(request: Request) {
   // es wird nichts gespeichert und keine Mail gesendet.
   if (isHoneypotFilled(body)) {
     console.warn(`POST /api/inquiries: Honeypot befüllt, Anfrage verworfen (IP ${ip}).`);
-    return NextResponse.json({ ok: true, number: "", shareToken: "", estimatedTotal: null });
+    // Antwort im Format einer echten Anfrage, damit der Bot keinen Unterschied sieht.
+    return NextResponse.json({ ok: true, id: crypto.randomUUID(), number: "0000-0000", shareToken: "-", estimatedTotal: null });
   }
 
   const parsed = InquiryPayloadSchema.safeParse(body);

@@ -330,7 +330,7 @@ async function callRecordInquiry(
 ): Promise<{ input: unknown; usage: CallUsage }> {
   const response = await client.messages.create({
     model: getAiModel(),
-    max_tokens: 4096,
+    max_tokens: 16000,
     // Extraktion ist reine Klassifikation/Zuordnung gegen eine mitgelieferte
     // Liste, kein offenes Problem: niedriger Effort spart Zeit/Kosten, siehe
     // Skill claude-api ("chat, classification ... often don't [profit from
@@ -368,7 +368,8 @@ async function callPickFamily(
 ): Promise<{ familySlug: string | null; confidence: number; usage: CallUsage }> {
   const response = await client.messages.create({
     model: getAiModel(),
-    max_tokens: 512,
+    // Mit tool_choice "auto" denkt das Modell vor dem Aufruf, das zählt mit.
+    max_tokens: 4096,
     thinking: { type: "adaptive" },
     output_config: { effort: "low" },
     system: PICK_FAMILY_SYSTEM_PROMPT + toolOnly("pick_family"),
