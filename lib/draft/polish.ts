@@ -12,12 +12,9 @@
 // soll nicht unbeabsichtigt laufen/kosten, bevor der Kunde (dÄHLer) das
 // bewusst aktiviert hat.
 import Anthropic from "@anthropic-ai/sdk";
+import { getAiModel } from "@/lib/ai/client";
 import type { Locale } from "@/lib/i18n/dictionaries";
 
-// claude-sonnet-5, siehe Aufgabenstellung ("Modell claude-sonnet-5"), Skill
-// claude-api geladen (Modell-ID gegengeprüft: aktuelles Modell, kein
-// veraltetes Datums-Suffix).
-const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 2000;
 
 const SYSTEM_PROMPT: Record<Locale, string> = {
@@ -103,7 +100,7 @@ export async function polishDraft(body: string, locale: Locale): Promise<string>
 
   try {
     const response = await getClient(apiKey).messages.create({
-      model: MODEL,
+      model: getAiModel(),
       max_tokens: MAX_TOKENS,
       system: SYSTEM_PROMPT[locale] ?? SYSTEM_PROMPT.de,
       messages: [{ role: "user", content: body }],
