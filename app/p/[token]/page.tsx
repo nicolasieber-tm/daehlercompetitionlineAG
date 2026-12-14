@@ -16,8 +16,20 @@ import { buildBeforeAfterRows } from "@/lib/catalog/before-after";
 import { displayItemFields, isStageItem } from "@/lib/catalog/product-display";
 import type { FlowCategory } from "@/lib/db/rows";
 
+// Teilen-Link: eigene Vorschau ohne Personendaten (kein Name, kein
+// Fahrzeug), Bild aus app/opengraph-image.tsx.
+const SHARE_TITLE = "Ein Paket-Vorschlag von dÄHLer";
+const SHARE_DESCRIPTION = "Fahrzeug, gewählte Positionen und unverbindliche Richtpreise auf einen Blick.";
+const SHARE_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "dÄHLer Competition Line AG" };
+
 export const metadata: Metadata = {
+  title: SHARE_TITLE,
+  description: SHARE_DESCRIPTION,
   robots: { index: false, follow: false },
+  // Ein eigenes openGraph-Objekt ersetzt das geerbte samt Bild, deshalb das
+  // Bild aus app/opengraph-image.tsx hier ausdrücklich nennen.
+  openGraph: { title: SHARE_TITLE, description: SHARE_DESCRIPTION, images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", title: SHARE_TITLE, description: SHARE_DESCRIPTION, images: [SHARE_IMAGE] },
 };
 
 export default async function SharedInquiryPage({

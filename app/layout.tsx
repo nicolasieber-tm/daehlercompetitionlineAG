@@ -27,10 +27,28 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+const TITLE = "Anfrage | dÄHLer Competition Line AG";
+const DESCRIPTION =
+  "Stellen Sie Ihr Paket für BMW, MINI, Toyota oder Wiesmann zusammen: Motor, Auspuff, Fahrwerk, Räder, Exterieur und Interieur, mit unverbindlichen Richtpreisen. dÄHLer Competition Line AG, Belp.";
+
+// Link-Vorschau (Open Graph, 14.12.2026): Titel, Beschreibung und Bild
+// (app/opengraph-image.tsx), wenn der Link geteilt wird. Die Seite bleibt
+// für Suchmaschinen gesperrt (robots), Link-Vorschauen von WhatsApp & Co.
+// funktionieren trotzdem. metadataBase macht die Bild-URL absolut.
 export const metadata: Metadata = {
-  title: "dÄHLer Anfrage-Erlebnis",
-  description: "Geführtes Anfragetool für dÄHLer Competition Line AG",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  title: TITLE,
+  description: DESCRIPTION,
   robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    siteName: "dÄHLer Competition Line AG",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "de_CH",
+    alternateLocale: ["en_GB"],
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export default async function RootLayout({
