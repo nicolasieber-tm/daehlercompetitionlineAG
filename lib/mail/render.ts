@@ -21,7 +21,7 @@ import type { Model, ModelFamily } from "@/lib/db/rows";
 import type { MailInquiryItem } from "./types";
 
 const BRAND_RED = "#e21014";
-const BRAND_DARK = "#181d1e";
+const BRAND_DARK = "#243140"; // Hintergrund des Mail-Kopfs, wie im dÄHLer-Newsletter (Entscheid 16.12.2026)
 const TEXT = "#000000";
 const BORDER = "#e6e6e6";
 const WHITE = "#ffffff";
